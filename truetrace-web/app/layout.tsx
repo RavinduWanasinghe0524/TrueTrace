@@ -16,13 +16,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "TrueTrace — AI Photo Authenticity Detection | IronLogix",
+  title: "TrueTrace — Image Investigation | IronLogix",
   description:
     "Check a JPEG or PNG image for signs of editing. Review the findings and supporting forensic checks without creating an account.",
   keywords:
-    "photo authenticity, image manipulation detection, fake photo detector, photo forensics, editing detection, IronLogix, TrueTrace, AI forensics, ELA analysis",
+    "image investigation, photo forensics, editing signals, IronLogix, TrueTrace, ELA analysis",
   openGraph: {
-    title: "TrueTrace — AI Photo Authenticity Detection",
+    title: "TrueTrace — Image Investigation",
     description:
       "Upload a JPEG or PNG image and review possible signs of editing.",
     type: "website",
@@ -30,9 +30,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "TrueTrace — AI Photo Authenticity Detection",
+    title: "TrueTrace — Image Investigation",
     description:
-      "Free AI-powered photo manipulation detector. Know the truth instantly.",
+      "Review image findings and the evidence behind them.",
   },
 };
 

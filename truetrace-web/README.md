@@ -23,7 +23,7 @@
 
 **TrueTrace** is a photo forensics web application built by **IronLogix**. It checks JPEG and PNG images for possible signs of editing without requiring an account.
 
-Upload any JPEG or PNG image and TrueTrace runs four independent detection algorithms in parallel, then returns a weighted confidence verdict in seconds.
+Upload a JPEG or PNG image and TrueTrace runs four heuristic checks in the Python API. Findings are leads for review, not proof of authenticity or AI origin.
 
 ---
 
@@ -34,7 +34,7 @@ Upload any JPEG or PNG image and TrueTrace runs four independent detection algor
 | 🆓 Completely Free | No signup, no subscription, no hidden fees |
 | ⚡ Fast Analysis | Results in 3–10 seconds |
 | 🔒 Privacy | Uploaded images are not retained; reports may be cached for 24 hours |
-| 🎯 Confidence Score | Weighted 0–100% verdict across four detectors |
+| 🔎 Findings | Cautious result with expandable detector details |
 | 📊 Rich Visualizations | Radar chart, confidence meter, analysis timeline |
 | 🎨 Aurora UI | Glassmorphism dark-mode interface with smooth animations |
 | 📱 Responsive | Works seamlessly on desktop and mobile |
@@ -45,27 +45,23 @@ Upload any JPEG or PNG image and TrueTrace runs four independent detection algor
 
 ### Detection Pipeline
 
-TrueTrace runs **four forensic detectors** in parallel on every uploaded image:
+The Python API runs four forensic checks on every uploaded image:
 
-1. **Metadata Analysis** (`lib/detectors/metadata.ts`)  
+1. **Metadata Analysis** (`truetrace-api/detectors/metadata.py`)
    Inspects EXIF/IPTC data for signs of software editing, GPS inconsistencies, or missing camera fingerprints.
 
-2. **Error Level Analysis — ELA** (`lib/detectors/ela.ts`)  
+2. **Error Level Analysis — ELA** (`truetrace-api/detectors/ela.py`)
    Re-compresses the image at a known quality level and measures compression-level inconsistencies. Edited regions typically show different error levels than the original.
 
-3. **Noise Variance Detection** (`lib/detectors/noise-variance.ts`)  
+3. **Noise Variance Detection** (`truetrace-api/detectors/noise_variance.py`)
    Analyses pixel-level noise distribution across image blocks. Cloned or composited regions exhibit statistically abnormal noise patterns.
 
-4. **AI Forensics** (`lib/detectors/ai-forensics.ts`)  
-   Applies machine-learning heuristics to detect sophisticated manipulations such as content-aware fill, deepfake artefacts, and frequency-domain anomalies.
+4. **AI Forensics** (`truetrace-api/detectors/ai_forensics.py`)
+   Checks image statistics and patterns that may indicate synthesis or alteration.
 
-### Verdict Scale
+### Interpreting results
 
-| Score | Verdict |
-|---|---|
-| 70 – 100 % | ✅ Likely authentic |
-| 40 – 69 % | ⚠️ Possibly edited |
-| 0 – 39 % | ❌ Clear signs of manipulation |
+The API still returns a numeric `finalScore` for compatibility, but it is an uncalibrated heuristic and is hidden from the main UI. A result with no strong signals does not verify authenticity. Detector failures produce an inconclusive report. Real-image evaluation is described in `truetrace-api/tools/README.md`.
 
 ---
 

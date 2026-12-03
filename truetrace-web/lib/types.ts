@@ -13,8 +13,8 @@ export interface AnalysisResult {
   category?: 'ai_generated' | 'document_tampered' | 'manipulated_image' | 'authentic' | 'general' | string;
   confidence?: number;
   summary?: string;
-  debugImages: {
+  debugImages?: {
     ela: string;
     noiseMap: string;
-  };
+  } | null;
 }

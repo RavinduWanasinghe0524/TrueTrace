@@ -7,7 +7,7 @@ class DetectorResult(BaseModel):
     detector: str
     result: Literal["Pass", "Fail", "Warning"]
     details: str
-    score: float  # 0 = clean, 100 = manipulated / synthetic
+    score: float  # Uncalibrated detector signal, not a probability
 
 
 class DebugImages(BaseModel):
@@ -18,13 +18,13 @@ class DebugImages(BaseModel):
 class AnalysisResult(BaseModel):
     """Response model - matches the frontend AnalysisResult TypeScript type."""
     results: list[DetectorResult]
-    finalScore: float      # 0-100, high = authentic (e.g. 90% authentic)
+    finalScore: float      # Uncalibrated heuristic; do not present as probability
     verdict: str           # "AI Generated", "Tampered Document", "Clear Signs of Manipulation", "Possibly Edited", "Likely Authentic"
     isAiGenerated: bool = False
     category: str = "general" # "ai_generated", "document_tampered", "manipulated_image", "authentic"
-    confidence: float = 85.0
+    confidence: Optional[float] = None  # Reserved until calibrated on real images
     summary: str = ""
-    debugImages: DebugImages
+    debugImages: Optional[DebugImages] = None
 
 
 class AnalysisDocument(BaseModel):

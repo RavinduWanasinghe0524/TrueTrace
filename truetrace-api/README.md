@@ -17,7 +17,7 @@
 
 ## Overview
 
-**TrueTrace API** is the Python backend powering the TrueTrace web application. It accepts image uploads, runs four forensic detection algorithms concurrently, persists results to MongoDB Atlas, and returns a weighted authenticity verdict in seconds.
+**TrueTrace API** is the Python backend powering the TrueTrace web application. It accepts image uploads, runs four heuristic image checks in worker threads, stores short-lived aggregate statistics, and returns findings for review. These checks have not been calibrated on a real-world labeled image set.
 
 ---
 
@@ -88,15 +88,10 @@ Weights:
   Noise Variance → 0.25
   AI Forensics   → 0.30
 
-Consensus boost: ±8 if 3+ detectors agree (Fail or Pass)
-authenticity_score = 100 − manipulation_score
+The legacy `finalScore` is an uncalibrated heuristic, not an authenticity probability.
 ```
 
-| Score | Verdict |
-|---|---|
-| 70 – 100% | ✅ Likely Authentic |
-| 40 – 69% | ⚠️ Possibly Edited |
-| 0 – 39% | ❌ Clear Signs of Manipulation |
+The result uses cautious labels such as “Possible Image Alteration” and “No Strong Signs Found.” A failed check makes the report inconclusive. See `tools/README.md` for evaluating real labeled images.
 
 ---
 

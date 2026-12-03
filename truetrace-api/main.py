@@ -74,7 +74,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="TrueTrace API",
-    description="AI-powered photo forensics backend by IronLogix",
+    description="Image investigation backend by IronLogix",
     version=settings.app_version,
     lifespan=lifespan,
 )

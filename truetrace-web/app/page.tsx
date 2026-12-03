@@ -9,7 +9,6 @@ import FileUpload from '@/components/FileUpload';
 import AnalysisResults from '@/components/AnalysisResults';
 import LoadingScreen from '@/components/LoadingScreen';
 import HowItWorks from '@/components/HowItWorks';
-import Examples from '@/components/Examples';
 import FAQ from '@/components/FAQ';
 import Privacy from '@/components/Privacy';
 import { AnalysisResult } from '@/lib/types';
@@ -108,7 +107,7 @@ function Footer() {
           </div>
 
           <p className="text-xs text-slate-600 text-center">
-            AI-powered photo forensics · Free, private, and fast ·{' '}
+            Image investigation · Findings need human review ·{' '}
             <span className="text-slate-500">© {new Date().getFullYear()} IronLogix</span>
           </p>
 
@@ -214,7 +213,6 @@ export default function Home() {
 
             {/* Info sections */}
             <HowItWorks />
-            <Examples />
             <Privacy />
             <FAQ />
           </>

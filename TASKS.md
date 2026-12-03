@@ -14,12 +14,17 @@ Goal: a trustworthy image investigation assistant for online-sale photos, damage
 
 ## Phase 2 — Establish reliable detection
 
+In progress: cautious result wording, an inconclusive state, focused diagnosis tests, a real-image evaluation command, and worker-thread execution are implemented. Accuracy, calibration, detector value, and load measurements remain open until real labeled images and a runnable async test environment are available.
+
 - [ ] Collect a consented, labeled real-world set: original camera photos, ordinary edits, AI images from several generators, resaved/social-media images, receipts, and altered receipts.
 - [ ] Split that set into tuning and untouched evaluation groups. Record precision, recall, and false-positive rate by category and image source.
-- [ ] Replace unsupported certainty language ("authentic", "AI generated", "confidence") with calibrated findings and an inconclusive state where evidence is weak.
+- [x] Replace unsupported certainty language with cautious findings, hide uncalibrated percentages, and return inconclusive when checks fail or find no strong signal.
+- [ ] Calibrate findings against the untouched real-image evaluation set.
 - [ ] Verify which detectors add value on the real set; remove or revise checks that mainly respond to compression, scanning, or resizing.
-- [ ] Add focused tests for diagnosis thresholds, detector failures, invalid uploads, cache hits, and API response shape.
-- [ ] Move CPU-heavy detector work off the async event loop; measure latency and memory with several concurrent uploads.
+- [x] Add focused tests for diagnosis thresholds, detector failures, and the inconclusive API response shape.
+- [ ] Run the upload and cache tests in a working async environment and add an end-to-end response check.
+- [x] Move CPU-heavy detector work off the async event loop.
+- [ ] Measure latency and memory with several concurrent uploads.
 
 ## Phase 3 — Build the distinctive investigation report
 
