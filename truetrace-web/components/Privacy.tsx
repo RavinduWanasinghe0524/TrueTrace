@@ -6,7 +6,7 @@ import { useRef } from 'react';
 const privacyFeatures = [
   {
     title: 'No Photo Storage',
-    description: 'Your photos are analyzed in real-time and permanently deleted immediately after. We never save, store, or retain your images on any server.',
+    description: 'We do not retain your uploaded image after processing. A cached analysis report may remain for up to 24 hours.',
     color: '#06b6d4',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-6 h-6">
@@ -17,7 +17,7 @@ const privacyFeatures = [
   },
   {
     title: 'Zero Account Required',
-    description: 'No sign-up, no email, no personal data collected. Just upload your file and get instant results — complete anonymity.',
+    description: 'No sign-up or email is required. We use your network address temporarily to enforce the upload limit.',
     color: '#8b5cf6',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-6 h-6">
@@ -29,8 +29,8 @@ const privacyFeatures = [
     ),
   },
   {
-    title: 'Session-Only Processing',
-    description: 'All analysis happens within your browser session. The moment you close the page, every trace of your upload disappears.',
+    title: 'Limited Statistics',
+    description: 'We keep only anonymous verdict and score records for aggregate statistics. These records expire after 30 days.',
     color: '#10b981',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-6 h-6">
@@ -40,7 +40,7 @@ const privacyFeatures = [
   },
   {
     title: 'HTTPS Encrypted',
-    description: 'All data in transit is protected by TLS 1.3 encryption. Your files travel securely from your device to our analysis engine.',
+    description: 'When served over HTTPS, your upload is encrypted in transit between your device and our servers.',
     color: '#f59e0b',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-6 h-6">

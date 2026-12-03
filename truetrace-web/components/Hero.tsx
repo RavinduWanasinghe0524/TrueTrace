@@ -242,7 +242,7 @@ export default function Hero() {
           transition={{ delay: 1.8, duration: 0.6 }}
           className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed"
         >
-          Upload any photo or document. Our AI runs{' '}
+          Upload a JPEG or PNG image. TrueTrace runs{' '}
           <span className="text-cyan-400 font-medium">4 forensic checks</span> — ELA analysis,
           metadata inspection, noise pattern detection, and AI forensics — in seconds.
         </motion.p>

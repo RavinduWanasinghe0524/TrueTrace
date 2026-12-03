@@ -21,7 +21,7 @@
 
 ## Overview
 
-**TrueTrace** is an AI-powered photo forensics web application built by **IronLogix**. It helps users determine whether a photo is authentic or has been digitally altered — no accounts, no fees, no data stored.
+**TrueTrace** is a photo forensics web application built by **IronLogix**. It checks JPEG and PNG images for possible signs of editing without requiring an account.
 
 Upload any JPEG or PNG image and TrueTrace runs four independent detection algorithms in parallel, then returns a weighted confidence verdict in seconds.
 
@@ -33,7 +33,7 @@ Upload any JPEG or PNG image and TrueTrace runs four independent detection algor
 |---|---|
 | 🆓 Completely Free | No signup, no subscription, no hidden fees |
 | ⚡ Fast Analysis | Results in 3–10 seconds |
-| 🔒 Privacy First | Photos are analyzed in-memory and never stored |
+| 🔒 Privacy | Uploaded images are not retained; reports may be cached for 24 hours |
 | 🎯 Confidence Score | Weighted 0–100% verdict across four detectors |
 | 📊 Rich Visualizations | Radar chart, confidence meter, analysis timeline |
 | 🎨 Aurora UI | Glassmorphism dark-mode interface with smooth animations |
@@ -78,7 +78,7 @@ TrueTrace runs **four forensic detectors** in parallel on every uploaded image:
 | Animations | Framer Motion 12 |
 | Image Processing | Sharp 0.34 |
 | Metadata Parsing | exif-parser |
-| Document Support | pdf-lib + pdfjs-dist |
+| Supported uploads | JPEG and PNG images |
 | Language | TypeScript 5 |
 
 ---
@@ -161,9 +161,13 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
+## Backend configuration
+
+Set `PYTHON_API_URL` to the FastAPI base URL. In Vercel, set `PROXY_SECRET` to the same long random value configured on the Python API. The proxy uses Vercel's client IP header for per-user rate limiting; the API ignores forwarded IPs without the secret.
+
 ## Privacy & Security
 
-- Images are processed **in-memory only** — no file is written to disk or stored in a database.
+- Uploaded images are not retained after processing. A cached report may remain for up to 24 hours, and anonymous statistics records expire after 30 days.
 - **No user accounts** or personal data are collected.
 - Analysis runs server-side via a short-lived API call; the image buffer is garbage-collected immediately after.
 - All traffic is served over **HTTPS**.

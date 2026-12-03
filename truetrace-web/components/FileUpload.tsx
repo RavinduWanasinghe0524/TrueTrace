@@ -162,6 +162,10 @@ export default function FileUpload({ onAnalyze, isAnalyzing }: FileUploadProps) 
   const handleMouseLeave = () => { mouseX.set(0); mouseY.set(0); };
 
   const processFile = useCallback((file: File) => {
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      alert('Please choose a JPEG or PNG image.');
+      return;
+    }
     if (file.size > 10 * 1024 * 1024) {
       alert('File is too large. Please upload a file smaller than 10MB.');
       return;
@@ -210,11 +214,11 @@ export default function FileUpload({ onAnalyze, isAnalyzing }: FileUploadProps) 
             >
               <input
                 type="file"
-                accept="image/*,.pdf,.doc,.docx"
+                accept="image/jpeg,image/png"
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f); }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                 disabled={isAnalyzing}
-                aria-label="Upload photo or document for forensic analysis"
+                aria-label="Upload JPEG or PNG image for forensic analysis"
                 id="file-input"
               />
 
@@ -268,13 +272,13 @@ export default function FileUpload({ onAnalyze, isAnalyzing }: FileUploadProps) 
 
                   {/* File type indicators */}
                   <div className="flex items-center justify-center gap-4 mb-6">
-                    {['JPG', 'PNG', 'PDF', 'DOC'].map((t) => (
+                    {['JPG', 'PNG'].map((t) => (
                       <FileTypeIcon key={t} type={t} active={isDragging} />
                     ))}
                   </div>
 
                   <p className="text-xs text-slate-600">
-                    Supported formats: JPEG, PNG, PDF, Word · Max file size: 10 MB
+                    Supported formats: JPEG, PNG · Max file size: 10 MB
                   </p>
                 </div>
               </motion.div>

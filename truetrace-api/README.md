@@ -26,7 +26,7 @@
 | Feature | Description |
 |---|---|
 | ⚡ Parallel Detection | All 4 detectors run via `asyncio.gather` — no sequential bottlenecks |
-| 🔒 Privacy First | Images are processed in-memory only — never written to disk |
+| 🔒 Privacy | Uploaded images are not retained; reports may be cached for 24 hours |
 | 🍃 MongoDB Atlas | Free M0 cluster stores analysis history and powers live stats |
 | 📊 Stats Endpoint | Live platform statistics for the frontend StatsBar component |
 | 🌐 CORS Ready | Configurable origins for Vercel frontend integration |
@@ -176,6 +176,7 @@ MONGODB_URI=mongodb+srv://<db_user>:<db_password>@<cluster>.mongodb.net/<dbname>
 
 # Upstash Redis (optional, for rate limiting)
 UPSTASH_REDIS_URL=rediss://default:PASSWORD@host.upstash.io:6380
+PROXY_SECRET=<same-long-random-secret-configured-in-nextjs>
 
 # CORS — comma-separated list of allowed frontend origins
 ALLOWED_ORIGINS=http://localhost:3000,https://your-app.vercel.app
@@ -247,7 +248,9 @@ curl -X POST http://localhost:8000/api/analyze \
 }
 ```
 
-**Supported formats:** JPEG, JPG, PNG (max 20 MB)
+**Supported formats:** JPEG, JPG, PNG (max 10 MB; max 25 million decoded pixels)
+
+The Next.js server needs `PYTHON_API_URL` and `PROXY_SECRET`. Configure the same `PROXY_SECRET` on this API. In production, Redis is required for uploads. The web proxy sends Vercel's client IP with the shared secret; direct API requests are limited by their socket address.
 
 ---
 

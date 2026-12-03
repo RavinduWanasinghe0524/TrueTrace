@@ -6,10 +6,13 @@ Result cache: SHA-256 hash of image bytes → cache for 24 hours
               (same image uploaded twice skips re-processing)
 """
 import hashlib
+import hmac
+import ipaddress
 import json
 import logging
 from fastapi import Request, HTTPException
 from core.redis_client import get_redis
+from core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -31,15 +34,23 @@ async def check_rate_limit(request: Request) -> dict:
     Sliding-window rate limiter.
     Returns headers dict with rate limit info.
     Raises HTTP 429 if limit exceeded.
-    If Redis is unavailable, silently allows the request through.
+    Production requests require Redis; development can run without it.
     """
     redis = await get_redis()
     if redis is None:
-        return {}  # no Redis → no rate limiting (fail open)
+        if get_settings().app_env == "production":
+            raise HTTPException(status_code=503, detail="Analysis is temporarily unavailable.")
+        return {}
 
-    # Prefer X-Forwarded-For (set by Render / Vercel proxies)
-    forwarded = request.headers.get("X-Forwarded-For")
-    ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host or "unknown")
+    # The web proxy may pass a client IP only when it proves knowledge of the shared secret.
+    ip = request.client.host if request.client else "unknown"
+    settings = get_settings()
+    if settings.proxy_secret and hmac.compare_digest(request.headers.get("X-TrueTrace-Proxy-Secret", ""), settings.proxy_secret):
+        forwarded_ip = request.headers.get("X-TrueTrace-Client-IP", "")
+        try:
+            ip = str(ipaddress.ip_address(forwarded_ip))
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid client address.")
 
     key = _ip_key(ip)
     try:
@@ -75,7 +86,9 @@ async def check_rate_limit(request: Request) -> dict:
     except HTTPException:
         raise
     except Exception as e:
-        logger.warning(f"Rate limit check failed (fail open): {e}")
+        logger.warning(f"Rate limit check failed: {e}")
+        if get_settings().app_env == "production":
+            raise HTTPException(status_code=503, detail="Analysis is temporarily unavailable.")
         return {}
 
 
@@ -107,9 +120,7 @@ async def cache_result(file_hash: str, result_dict: dict) -> None:
         return
 
     try:
-        # Don't cache the large base64 debug images to save Redis memory
-        slim = {k: v for k, v in result_dict.items() if k != "debugImages"}
-        await redis.setex(_cache_key(file_hash), CACHE_TTL, json.dumps(slim))
+        await redis.setex(_cache_key(file_hash), CACHE_TTL, json.dumps(result_dict))
         logger.info(f"Cached result for {file_hash[:12]}...")
     except Exception as e:
         logger.warning(f"Cache write failed: {e}")

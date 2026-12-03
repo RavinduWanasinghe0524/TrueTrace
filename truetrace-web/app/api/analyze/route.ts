@@ -13,14 +13,50 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:8000';
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
     try {
-        const formData = await request.formData();
-        const file = formData.get('image') as File;
+        const contentType = request.headers.get('content-type') || '';
+        if (!contentType.startsWith('multipart/form-data;') || !request.body) {
+            return NextResponse.json({ error: 'Upload a JPEG or PNG image.' }, { status: 400 });
+        }
+        const contentLength = Number(request.headers.get('content-length'));
+        if (contentLength > MAX_FILE_BYTES + 64 * 1024) {
+            return NextResponse.json({ error: 'Image must be under 10 MB.' }, { status: 413 });
+        }
+        const chunks: Uint8Array[] = [];
+        const reader = request.body.getReader();
+        let total = 0;
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > MAX_FILE_BYTES + 64 * 1024) {
+                await reader.cancel();
+                return NextResponse.json({ error: 'Image must be under 10 MB.' }, { status: 413 });
+            }
+            chunks.push(value);
+        }
+        const body = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) {
+            body.set(chunk, offset);
+            offset += chunk.byteLength;
+        }
+        let formData: FormData;
+        try {
+            formData = await new Response(body, { headers: { 'content-type': contentType } }).formData();
+        } catch {
+            return NextResponse.json({ error: 'Invalid upload form.' }, { status: 400 });
+        }
+        const file = formData.get('image');
 
-        if (!file) {
+        if (!(file instanceof File)) {
             return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+        }
+        if (file.size > MAX_FILE_BYTES) {
+            return NextResponse.json({ error: 'Image must be under 10 MB.' }, { status: 413 });
         }
 
         // Validate file type
@@ -35,10 +71,20 @@ export async function POST(request: NextRequest) {
         // Forward the file to the Python backend
         const backendForm = new FormData();
         backendForm.append('image', file);
+        const proxySecret = process.env.PROXY_SECRET;
+        if (process.env.VERCEL && !proxySecret) {
+            return NextResponse.json({ error: 'Analysis service is not configured.' }, { status: 503 });
+        }
+        const clientIp = process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') : null;
 
         const backendResponse = await fetch(`${PYTHON_API_URL}/api/analyze`, {
             method: 'POST',
             body: backendForm,
+            headers: proxySecret && clientIp ? {
+                'X-TrueTrace-Proxy-Secret': proxySecret,
+                'X-TrueTrace-Client-IP': clientIp,
+            } : undefined,
+            signal: AbortSignal.timeout(60_000),
             // No Content-Type header — let fetch set multipart boundary automatically
         });
 
@@ -70,13 +116,12 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json(analysisResult, { headers });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Proxy error:', error);
 
-        // Friendly error if Python backend is not running
-        if (error?.cause?.code === 'ECONNREFUSED') {
+        if (error instanceof Error && (error.name === 'TimeoutError' || error.message.includes('ECONNREFUSED'))) {
             return NextResponse.json(
-                { error: 'Analysis service is starting up. Please wait a moment and try again.' },
+                { error: 'Analysis service is unavailable. Please try again shortly.' },
                 { status: 503 }
             );
         }

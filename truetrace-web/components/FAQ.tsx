@@ -10,11 +10,11 @@ const categories = [
     faqs: [
       {
         q: 'Is TrueTrace free to use?',
-        a: 'Yes — TrueTrace is completely free. Upload and analyze as many photos or documents as you need. No hidden costs, no subscriptions.',
+        a: 'TrueTrace is free to use. You can analyze up to 10 images per hour when the service is available.',
       },
       {
         q: 'What file types can I upload?',
-        a: 'We accept JPEG and PNG images, and PDF documents up to 10MB. These are the most common formats we can analyze forensically.',
+        a: 'We accept JPEG and PNG images up to 10 MB.',
       },
       {
         q: 'How long does analysis take?',
@@ -46,11 +46,11 @@ const categories = [
     faqs: [
       {
         q: 'What happens to my uploaded photos?',
-        a: 'Your photos are analyzed in real-time and never stored. The moment your session ends, all image data is permanently deleted from our systems.',
+        a: 'We process your image for the analysis and do not save the image itself. A cached report may remain for up to 24 hours; anonymous statistics records expire after 30 days.',
       },
       {
         q: 'Do I need to create an account?',
-        a: 'No account, no email, no personal information required. Just upload your file and get results — complete anonymity guaranteed.',
+        a: 'No account or email is required. We temporarily use your network address to enforce the upload limit.',
       },
     ],
   },

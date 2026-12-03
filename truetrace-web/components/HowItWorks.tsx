@@ -7,7 +7,7 @@ const steps = [
   {
     num: '01',
     title: 'Upload Your Photo',
-    description: 'Choose any JPEG, PNG, or PDF from your device. We support photos and documents up to 10MB. No account required.',
+    description: 'Choose a JPEG or PNG image from your device, up to 10 MB. No account required.',
     color: '#06b6d4',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-7 h-7">
@@ -113,7 +113,7 @@ export default function HowItWorks() {
             How It Works
           </h2>
           <p className="text-slate-400 text-lg max-w-xl mx-auto">
-            Three steps to know the truth about any photo or document
+            Three steps to review signs of editing in an image
           </p>
         </motion.div>
 

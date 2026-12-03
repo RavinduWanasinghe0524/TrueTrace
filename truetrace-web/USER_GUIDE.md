@@ -119,7 +119,7 @@ Several reasons:
 | **Formats** | JPEG, JPG, PNG |
 | **Max Size** | 10 MB |
 | **Recommended** | Original files, not screenshots |
-| **Privacy** | Files are deleted after analysis |
+| **Privacy** | Uploaded files are not retained; cached reports may remain for 24 hours |
 
 ---
 
@@ -218,7 +218,7 @@ TrueTrace is a helpful tool, but it's not perfect:
 4. **Context matters** - Consider where the photo came from
 
 ### For Privacy:
-1. Close the browser tab when done (everything is deleted)
+1. Close the browser tab to clear the report from your screen. A cached report can remain on the server for up to 24 hours.
 2. Use a private browser window if preferred
 3. No account needed - completely anonymous
 

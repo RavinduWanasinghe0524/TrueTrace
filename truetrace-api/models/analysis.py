@@ -28,16 +28,9 @@ class AnalysisResult(BaseModel):
 
 
 class AnalysisDocument(BaseModel):
-    """MongoDB document schema for storing analysis history."""
-    fileHash: str
-    fileName: str
-    fileSizeKB: float
-    mimeType: str
+    """Short-lived, non-identifying record for aggregate statistics."""
     uploadedAt: datetime = Field(default_factory=datetime.utcnow)
     finalScore: float
     verdict: str
     isAiGenerated: bool = False
     category: str = "general"
-    results: list[DetectorResult]
-    ipHash: str = ""
-    shareToken: str = ""
