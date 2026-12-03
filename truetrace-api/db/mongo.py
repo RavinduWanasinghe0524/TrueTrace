@@ -2,7 +2,6 @@
 MongoDB connection + collection accessors.
 Uses Motor (async) driver — compatible with FastAPI's async event loop.
 """
-import re
 from urllib.parse import quote_plus
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorCollection
 from pymongo import IndexModel, ASCENDING, DESCENDING
@@ -67,13 +66,15 @@ async def init_indexes() -> None:
     analyses = get_analyses_collection()
 
     indexes = [
-        IndexModel([("fileHash", ASCENDING)],  name="fileHash_idx"),
-        IndexModel([("uploadedAt", DESCENDING)], name="uploadedAt_idx"),
+        IndexModel([("uploadedAt", ASCENDING)], name="analysis_expiry_idx", expireAfterSeconds=30 * 24 * 3600),
         IndexModel([("verdict", ASCENDING)],    name="verdict_idx"),
-        IndexModel([("shareToken", ASCENDING)], name="shareToken_idx", sparse=True),
     ]
 
     await analyses.create_indexes(indexes)
+    await analyses.update_many(
+        {"fileName": {"$exists": True}},
+        {"$unset": {"fileName": "", "fileHash": "", "fileSizeKB": "", "mimeType": "", "results": "", "ipHash": "", "shareToken": ""}},
+    )
     logger.info("MongoDB indexes ensured on 'analyses' collection")
 
 

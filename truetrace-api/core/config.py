@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     # Redis (Upstash)
     upstash_redis_url: str = ""
+    proxy_secret: str = ""
 
     # CORS
     allowed_origins: str = "http://localhost:3000"

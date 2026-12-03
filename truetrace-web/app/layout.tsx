@@ -18,13 +18,13 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "TrueTrace — AI Photo Authenticity Detection | IronLogix",
   description:
-    "Instantly detect if a photo or document has been manipulated or edited. Free AI-powered forensic analysis. No signup required — just upload and get results in seconds.",
+    "Check a JPEG or PNG image for signs of editing. Review the findings and supporting forensic checks without creating an account.",
   keywords:
     "photo authenticity, image manipulation detection, fake photo detector, photo forensics, editing detection, IronLogix, TrueTrace, AI forensics, ELA analysis",
   openGraph: {
     title: "TrueTrace — AI Photo Authenticity Detection",
     description:
-      "Upload any photo and discover if it's been manipulated. Free, fast, private.",
+      "Upload a JPEG or PNG image and review possible signs of editing.",
     type: "website",
     siteName: "TrueTrace by IronLogix",
   },
