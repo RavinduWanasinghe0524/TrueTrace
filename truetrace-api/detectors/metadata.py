@@ -61,7 +61,7 @@ def _check_gps_anomaly(tags: dict) -> bool:
     return False
 
 
-async def analyze_metadata(image_bytes: bytes) -> DetectorResult:
+def analyze_metadata(image_bytes: bytes) -> DetectorResult:
     flags: list[str] = []
     score = 0.0  # manipulation probability (0=clean, 100=manipulated)
 
@@ -70,9 +70,7 @@ async def analyze_metadata(image_bytes: bytes) -> DetectorResult:
         tags = exifread.process_file(stream, details=False)
 
         if not tags:
-            # No EXIF at all — very suspicious for a "camera photo"
-            flags.append("No EXIF metadata found — possible scrubbing")
-            score += 40.0
+            flags.append("No EXIF metadata found; sharing or export commonly removes it")
         else:
             # 1. Editing software
             edited, software = _check_software(tags)
@@ -84,7 +82,7 @@ async def analyze_metadata(image_bytes: bytes) -> DetectorResult:
             missing = _check_missing_camera_data(tags)
             for m in missing:
                 flags.append(m)
-            score += min(30.0, len(missing) * 8.0)
+            # Missing camera tags are context, not evidence of manipulation.
 
             # 3. DateTime mismatch
             if _check_datetime_mismatch(tags):
@@ -98,19 +96,19 @@ async def analyze_metadata(image_bytes: bytes) -> DetectorResult:
 
     except Exception as e:
         flags.append(f"Metadata parse error: {str(e)[:80]}")
-        score += 20.0
+        return DetectorResult(detector="Metadata", result="Warning", score=0.0, details="Metadata check unavailable")
 
     score = min(100.0, round(score, 2))
 
     if score >= 60:
         result = "Fail"
         details = "Strong metadata indicators of editing: " + "; ".join(flags)
-    elif score >= 25:
+    elif score >= 25 or flags:
         result = "Warning"
         details = "Some metadata anomalies detected: " + "; ".join(flags) if flags else "Minor metadata inconsistencies"
     else:
         result = "Pass"
-        details = "Metadata appears consistent with an authentic camera photo"
+        details = "; ".join(flags) if flags else "No editing software tag or timestamp mismatch found"
 
     return DetectorResult(
         detector="Metadata",

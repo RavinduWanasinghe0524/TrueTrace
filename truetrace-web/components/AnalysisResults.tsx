@@ -8,60 +8,6 @@ interface AnalysisResultsProps {
   result: AnalysisResult;
 }
 
-/* ── Animated Confidence Ring ─────────────────────────────────────── */
-function ConfidenceRing({ score, color, label }: { score: number; color: string; label?: string }) {
-  const radius = 52;
-  const circumference = 2 * Math.PI * radius;
-  const [animated, setAnimated] = useState(0);
-
-  useEffect(() => {
-    const t = setTimeout(() => setAnimated(score), 400);
-    return () => clearTimeout(t);
-  }, [score]);
-
-  return (
-    <div className="relative w-44 h-44 mx-auto">
-      {/* Glow behind ring */}
-      <div
-        className="absolute inset-4 rounded-full"
-        style={{ background: `radial-gradient(circle, ${color}20, transparent 70%)` }}
-      />
-      <svg className="w-full h-full -rotate-90" viewBox="0 0 128 128">
-        {/* Track */}
-        <circle cx="64" cy="64" r={radius} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
-        {/* Animated ring */}
-        <motion.circle
-          cx="64" cy="64" r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: circumference - (animated / 100) * circumference }}
-          transition={{ duration: 1.6, ease: [0.4, 0, 0.2, 1], delay: 0.5 }}
-          style={{ filter: `drop-shadow(0 0 10px ${color}80)` }}
-        />
-      </svg>
-      {/* Center text */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <motion.span
-          className="text-4xl font-black tabular-nums"
-          style={{ color, fontFamily: 'var(--font-heading), sans-serif' }}
-          initial={{ opacity: 0, scale: 0.6 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.7, type: 'spring', stiffness: 200 }}
-        >
-          {score}%
-        </motion.span>
-        <span className="text-[11px] text-slate-400 font-semibold mt-0.5 uppercase tracking-wider">
-          {label || 'Authentic'}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 /* ── Detector SVG icons ───────────────────────────────────────────── */
 const detectorIcons: Record<string, React.ReactNode> = {
   'ELA': (
@@ -108,10 +54,10 @@ function DetectorCard({
   const c = palette[detector.result] || palette.Warning;
 
   const descriptions: Record<string, string> = {
-    'ELA': 'Error Level Analysis checks how pixels respond to JPEG re-compression at multiple quality levels. Edited regions typically show higher error values, appearing as bright spots in the ELA map.',
-    'Metadata': 'EXIF metadata inspection looks for suspicious editing software traces, missing timestamps, dimension mismatches, and inconsistent GPS or device data that may indicate post-processing.',
-    'Noise Variance': 'Digital camera sensors produce unique, consistent PRNU noise. Spliced objects, digital text, or composited regions show abrupt noise discontinuities.',
-    'AI Forensics': 'Deep multi-technique inspection: detects generative AI signatures (diffusion spectral rolloff, GAN lattice grids, uniform synthetic noise) and document tampering (pasted fonts, whiteout blocks).',
+    'ELA': 'Error Level Analysis compares JPEG re-compression differences. Bright areas can have several causes, including texture and prior processing.',
+    'Metadata': 'Metadata can show software and camera information. Missing tags are common after sharing and do not prove editing.',
+    'Noise Variance': 'Noise levels can vary across an image because of texture, lighting, processing, or an edit.',
+    'AI Forensics': 'These image statistics may suggest synthesis or alteration. They are not a reliable proof of image origin.',
   };
 
   return (
@@ -141,19 +87,6 @@ function DetectorCard({
             <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${c.text} border ${c.border}`} style={{ background: `${c.dot}10` }}>
               {c.label}
             </span>
-          </div>
-          {/* Progress bar */}
-          <div className="flex items-center gap-2">
-            <div className="flex-1 h-1.5 bg-white/8 rounded-full overflow-hidden">
-              <motion.div
-                className="h-full rounded-full"
-                style={{ background: c.bar, boxShadow: `0 0 6px ${c.bar}60` }}
-                initial={{ width: 0 }}
-                animate={{ width: `${detector.score}%` }}
-                transition={{ delay: 0.3 + index * 0.1, duration: 0.9, ease: [0.4, 0, 0.2, 1] }}
-              />
-            </div>
-            <span className={`text-xs font-bold min-w-[2.5rem] ${c.text} tabular-nums`}>{detector.score}%</span>
           </div>
         </div>
 
@@ -205,73 +138,73 @@ export default function AnalysisResults({ result }: AnalysisResultsProps) {
   }, []);
 
   const getVerdict = () => {
+    if (result.category === 'inconclusive') {
+      return {
+        title: result.verdict === 'No Strong Signs Found' ? 'NO STRONG SIGNS FOUND' : 'INCONCLUSIVE',
+        message: result.summary || 'The checks cannot establish whether this image is original.',
+        color: '#f59e0b', textColor: 'text-amber-400', borderColor: 'border-amber-500/35',
+        bgColor: 'rgba(245,158,11,0.08)', badge: 'UNVERIFIED', badgeBg: '#d97706', icon: 'warning',
+      };
+    }
     // 1. Explicit AI Generation
     const isAi =
-      result.isAiGenerated ||
-      result.verdict === 'AI Generated' ||
-      result.category === 'ai_generated' ||
-      result.results.some((r) => r.detector === 'AI Forensics' && r.score >= 58 && r.result === 'Fail');
+      result.category === 'ai_generated';
 
     if (isAi) {
       return {
-        title: 'AI GENERATED CONTENT',
+        title: 'POSSIBLE AI SIGNALS',
         message:
           result.summary ||
-          'Strong generative AI signatures detected (diffusion frequency rolloff, uniform synthetic noise, or smoothed micro-textures).',
+          'Some patterns resemble generated images, but this is not proof of origin.',
         color: '#a855f7',
         textColor: 'text-purple-400',
         borderColor: 'border-purple-500/35',
         bgColor: 'rgba(168,85,247,0.08)',
-        badge: 'AI GENERATED',
+        badge: 'NEEDS REVIEW',
         badgeBg: '#9333ea',
         icon: 'ai',
-        ringLabel: 'Authenticity',
       };
     }
 
     // 2. Document Tampering
     const isDocTampered =
-      result.verdict === 'Tampered Document' ||
-      result.category === 'document_tampered' ||
-      result.results.some((r) => r.detector === 'AI Forensics' && r.details.includes('Document tampering'));
+      result.category === 'document_tampered';
 
     if (isDocTampered) {
       return {
-        title: 'DOCUMENT TAMPERING DETECTED',
+        title: 'POSSIBLE DOCUMENT ALTERATION',
         message:
           result.summary ||
-          'Localized document alterations detected (altered text, pasted digital font, or whited-out patches).',
+          'Some document features merit a closer look.',
         color: '#f43f5e',
         textColor: 'text-rose-400',
         borderColor: 'border-rose-500/35',
         bgColor: 'rgba(244,63,94,0.08)',
-        badge: 'TAMPERED DOC',
+        badge: 'NEEDS REVIEW',
         badgeBg: '#e11d48',
         icon: 'doc',
-        ringLabel: 'Integrity',
       };
     }
 
     // 3. Clear Signs of Manipulation
-    if (result.verdict === 'Clear Signs of Manipulation' || result.finalScore < 40) {
+    if (result.category === 'manipulated_image' && result.verdict === 'Possible Image Alteration') {
       return {
-        title: 'CLEAR SIGNS OF MANIPULATION',
+        title: 'POSSIBLE IMAGE ALTERATION',
         message:
           result.summary ||
-          'Multiple forensic indicators detect digital splicing, copy-move duplication, or compression inconsistencies.',
+          'One or more checks found an irregularity worth reviewing.',
         color: '#ef4444',
         textColor: 'text-red-400',
         borderColor: 'border-red-500/35',
         bgColor: 'rgba(239,68,68,0.08)',
-        badge: 'MANIPULATED',
+        badge: 'NEEDS REVIEW',
         badgeBg: '#dc2626',
         icon: 'x',
-        ringLabel: 'Authentic',
       };
     }
 
     // 4. Possibly Modified
-    if (result.verdict === 'Possibly Edited' || result.finalScore < 70) {
+    if (result.category === 'manipulated_image') {
       return {
         title: 'POSSIBLY MODIFIED',
         message:
@@ -284,24 +217,22 @@ export default function AnalysisResults({ result }: AnalysisResultsProps) {
         badge: 'UNCERTAIN',
         badgeBg: '#d97706',
         icon: 'warning',
-        ringLabel: 'Authentic',
       };
     }
 
     // 5. Likely Authentic
     return {
-      title: 'APPEARS AUTHENTIC',
+      title: 'NO STRONG SIGNS FOUND',
       message:
         result.summary ||
-        'No significant signs of manipulation or synthetic generation detected across all forensic checks.',
+        'The checks found no strong irregularity, but they cannot verify origin.',
       color: '#10b981',
       textColor: 'text-emerald-400',
       borderColor: 'border-emerald-500/30',
       bgColor: 'rgba(16,185,129,0.08)',
-      badge: 'AUTHENTIC',
+      badge: 'UNVERIFIED',
       badgeBg: '#059669',
       icon: 'check',
-      ringLabel: 'Authentic',
     };
   };
 
@@ -429,9 +360,9 @@ export default function AnalysisResults({ result }: AnalysisResultsProps) {
             </motion.div>
           </div>
 
-          {/* Ring + stats */}
+          {/* Check counts */}
           <div className="flex items-center justify-around relative z-10 mb-6 flex-wrap gap-4">
-            <ConfidenceRing score={result.finalScore} color={v.color} label={v.ringLabel} />
+            <p className="max-w-xs text-sm text-slate-300">These checks show possible signals, not a verified probability or proof of origin.</p>
 
             <div className="space-y-4">
               {[
@@ -500,7 +431,7 @@ export default function AnalysisResults({ result }: AnalysisResultsProps) {
                 className="mt-3 space-y-2"
               >
                 <p className="text-xs text-slate-400 text-center px-4 mb-3">
-                  Click any check to expand detailed findings. Scores indicate manipulation / synthetic probability.
+                  Click any check to expand its findings. Internal scores are uncalibrated signals, not probabilities.
                 </p>
 
                 {result.results.map((det, i) => (

@@ -79,7 +79,7 @@ def _ela_to_image_bytes(ela_arr: np.ndarray) -> bytes:
     return buf.getvalue()
 
 
-async def analyze_ela(image_bytes: bytes) -> tuple[DetectorResult, bytes]:
+def analyze_ela(image_bytes: bytes) -> tuple[DetectorResult, bytes]:
     """Returns (DetectorResult, ela_image_bytes)."""
     try:
         orig_arr, ela_arr = _compute_ela(image_bytes, quality=90)
@@ -93,8 +93,7 @@ async def analyze_ela(image_bytes: bytes) -> tuple[DetectorResult, bytes]:
             details = (
                 f"High ELA inconsistency detected (score: {score:.0f}). "
                 f"Mean pixel error: {mean_err:.1f}. "
-                "Significant regions show abnormal compression artifacts — "
-                "consistent with copy-paste, clone stamp, or composite editing."
+                "Some regions have different compression patterns; prior processing can also cause this."
             )
         elif score >= 25:
             result = "Warning"
@@ -107,7 +106,7 @@ async def analyze_ela(image_bytes: bytes) -> tuple[DetectorResult, bytes]:
             result = "Pass"
             details = (
                 f"ELA is uniform across the image (score: {score:.0f}). "
-                "Compression levels are consistent — no splicing detected."
+                "This check found no strong compression irregularity."
             )
 
         return (
@@ -129,8 +128,8 @@ async def analyze_ela(image_bytes: bytes) -> tuple[DetectorResult, bytes]:
             DetectorResult(
                 detector="ELA",
                 result="Warning",
-                score=30.0,
-                details=f"ELA could not complete: {str(e)[:80]}",
+                score=0.0,
+                details="ELA check unavailable",
             ),
             buf.getvalue(),
         )

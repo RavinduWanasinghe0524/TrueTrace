@@ -106,10 +106,8 @@ async def get_stats():
                 "_id": None,
                 "avgScore":    {"$avg": "$finalScore"},
                 "manipulated": {"$sum": {"$cond": [{"$in": ["$category", ["manipulated_image", "document_tampered"]]}, 1, 0]}},
-                "authentic": {"$sum": {"$cond": [{"$eq": ["$category", "authentic"]}, 1, 0]}},
-                "aiCount": {
-                    "$sum": {"$cond": [{"$eq": ["$isAiGenerated", True]}, 1, 0]}
-                },
+                "aiCount": {"$sum": {"$cond": [{"$eq": ["$category", "ai_generated"]}, 1, 0]}},
+                "noStrong": {"$sum": {"$cond": [{"$eq": ["$verdict", "No Strong Signs Found"]}, 1, 0]}},
             }}
         ]
         agg = await collection.aggregate(pipeline).to_list(1)
@@ -122,7 +120,7 @@ async def get_stats():
             "avgAuthenticityScore": avg_score,
             "manipulatedCount":     manipulated,
             "aiGeneratedCount":     ai_count,
-            "authenticCount":       agg[0]["authentic"] if agg else 0,
+            "authenticCount":       agg[0]["noStrong"] if agg else 0,
         }
     except Exception as e:
         logger.warning(f"Stats query failed: {e}")

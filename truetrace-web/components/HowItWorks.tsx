@@ -33,7 +33,7 @@ const steps = [
   {
     num: '03',
     title: 'Get Your Verdict',
-    description: 'Receive a confidence score and detailed findings. See exactly which checks passed or failed with expandable details.',
+    description: 'Review the findings and the limits of each check. Expand the details to see which signals need a closer look.',
     color: '#10b981',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-7 h-7">

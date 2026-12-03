@@ -45,7 +45,7 @@ def _detect_document_tampering(image_bytes: bytes) -> tuple[float, str, bool]:
 
             if max_edge > 320.0:
                 score = max(score, min(95.0, 55.0 + (max_edge - 320.0) * 0.12))
-                msgs.append(f"Pasted digital font/stamp detected (edge sharpness={max_edge:.0f} vs scanner limit 280)")
+                msgs.append(f"Sharp text edge worth reviewing (edge value={max_edge:.0f})")
 
         # 2. Whiteout / erased rectangular patch detection
         edges = cv2.Canny(arr, 50, 150)
@@ -60,10 +60,10 @@ def _detect_document_tampering(image_bytes: bytes) -> tuple[float, str, bool]:
 
         if suspicious_patches >= 1:
             score = max(score, min(90.0, 50.0 + suspicious_patches * 20.0))
-            msgs.append(f"{suspicious_patches} whiteout/erased patch(es) detected")
+            msgs.append(f"{suspicious_patches} flat bright patch(es) worth reviewing")
 
         if msgs:
-            return min(100.0, score), f"Document tampering detected: {'; '.join(msgs)}", True
+            return min(100.0, score), f"Possible document alteration: {'; '.join(msgs)}", True
 
         return 5.0, "Document structure, paper grain, and text ink bleed appear unaltered", True
 
@@ -115,15 +115,15 @@ def _detect_ai_generation(image_bytes: bytes) -> tuple[float, str]:
 
         if spec_ratio < 0.22:
             score = max(score, 90.0)
-            msgs.append(f"Unnatural spectral rolloff (high/mid={spec_ratio:.3f}) typical of diffusion decoders")
+            msgs.append(f"Low high-frequency energy (high/mid={spec_ratio:.3f}); smoothing can also cause this")
 
         if flat_ratio > 0.88 and noise_var < 3.2:
             score = max(score, 92.0)
-            msgs.append(f"Over-smoothed synthetic texture ({flat_ratio*100:.0f}% flat) with near-zero sensor noise ({noise_var:.1f})")
+            msgs.append(f"Very smooth texture ({flat_ratio*100:.0f}% flat) with low measured noise ({noise_var:.1f})")
 
         if sat_mean > 155 and flat_ratio > 0.80:
             score = max(score, 88.0)
-            msgs.append(f"Hyper-saturated uniform palette (sat={sat_mean:.0f}) with flat synthetic geometry")
+            msgs.append(f"High saturation (sat={sat_mean:.0f}) with large smooth areas")
 
         # 5. Check for periodic mid-frequency GAN grid peaks
         mid_mask = (dist >= 12) & (dist <= 60)
@@ -132,12 +132,12 @@ def _detect_ai_generation(image_bytes: bytes) -> tuple[float, str]:
             peak_prom = float(ring_mag.max() / (float(np.median(ring_mag)) + 1e-6))
             if peak_prom > 30.0 and score < 70.0:
                 score = max(score, 85.0)
-                msgs.append(f"Periodic GAN grid lattice spikes detected (prominence={peak_prom:.1f})")
+                msgs.append(f"Periodic frequency peaks (prominence={peak_prom:.1f})")
 
         if msgs:
-            return min(100.0, score), f"AI generation detected: {'; '.join(msgs)}"
+            return min(100.0, score), f"Possible AI generation signals: {'; '.join(msgs)}"
 
-        return 5.0, f"Natural photograph spectrum and micro-texture (spec={spec_ratio:.2f}, noise={noise_var:.1f})"
+        return 5.0, f"No strong spectral or texture signal (spec={spec_ratio:.2f}, noise={noise_var:.1f})"
 
     except Exception as e:
         return 0.0, f"AI check skipped: {str(e)[:40]}"
@@ -182,9 +182,9 @@ def _detect_copy_move(image_bytes: bytes) -> tuple[float, str]:
 
         if dup_pairs >= 1:
             score = max(65.0, min(95.0, 50.0 + dup_pairs * 25.0))
-            return score, f"Copy-move cloning detected ({dup_pairs} cloned block pairs)"
+            return score, f"Similar image blocks found ({dup_pairs} pairs); review for possible copying"
 
-        return 5.0, "No duplicate cloned regions detected"
+        return 5.0, "No matching copied blocks found by this check"
     except Exception as e:
         return 0.0, f"Copy-move check skipped: {str(e)[:40]}"
 
@@ -227,7 +227,7 @@ def _detect_double_jpeg(image_bytes: bytes) -> tuple[float, str]:
 
 
 # ── Main AI Forensics Detector ────────────────────────────────────────────────
-async def analyze_ai_forensics(image_bytes: bytes) -> DetectorResult:
+def analyze_ai_forensics(image_bytes: bytes) -> DetectorResult:
     """
     Executes comprehensive AI generation and document tampering analysis.
     """
@@ -241,17 +241,20 @@ async def analyze_ai_forensics(image_bytes: bytes) -> DetectorResult:
         if doc_score >= 50.0:
             total_score = doc_score
             result = "Fail"
-            details = f"Document tampering detected (score: {total_score:.0f}). " + " | ".join(flags)
+            details = f"Possible document alteration (signal score: {total_score:.0f}). " + " | ".join(flags)
         else:
             total_score = 5.0
             result = "Pass"
-            details = f"Clean authentic document (score: {total_score:.0f}). Paper grain and typography unaltered."
+            details = "No strong document alteration signal found; this does not verify the document."
 
     else:
         # Non-document photo / image mode
         ai_score, ai_msg = _detect_ai_generation(image_bytes)
         cm_score, cm_msg = _detect_copy_move(image_bytes)
         dj_score, dj_msg = _detect_double_jpeg(image_bytes)
+
+        if any("skipped" in msg for msg in (doc_msg, ai_msg, cm_msg, dj_msg)):
+            return DetectorResult(detector="AI Forensics", result="Warning", score=0.0, details="AI forensics check unavailable")
 
         flags.append(f"[AI] {ai_msg}")
         flags.append(f"[Copy-Move] {cm_msg}")
@@ -260,12 +263,12 @@ async def analyze_ai_forensics(image_bytes: bytes) -> DetectorResult:
         if ai_score >= 70.0:
             total_score = ai_score
             result = "Fail"
-            details = f"AI-Generated content detected (score: {total_score:.0f}). " + " | ".join(flags)
+            details = f"Possible AI generation signals (signal score: {total_score:.0f}). " + " | ".join(flags)
 
         elif cm_score >= 50.0:
             total_score = cm_score
             result = "Fail"
-            details = f"Image manipulation detected (score: {total_score:.0f}). " + " | ".join(flags)
+            details = f"Possible image alteration signals (signal score: {total_score:.0f}). " + " | ".join(flags)
 
         elif dj_score >= 50.0:
             total_score = dj_score
@@ -275,7 +278,7 @@ async def analyze_ai_forensics(image_bytes: bytes) -> DetectorResult:
         else:
             total_score = 5.0
             result = "Pass"
-            details = f"Clean forensic profile (score: {total_score:.0f}). Natural photograph characteristics."
+            details = "No strong signal found in these image checks; origin remains unverified."
 
     return DetectorResult(
         detector="AI Forensics",

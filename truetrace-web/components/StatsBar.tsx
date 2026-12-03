@@ -30,9 +30,9 @@ export default function StatsBar() {
         {stats ? (
           [
             ['Images reviewed', stats.totalAnalyses],
-            ['Likely authentic', stats.authenticCount],
-            ['Edited or tampered', stats.manipulatedCount],
-            ['AI generated', stats.aiGeneratedCount],
+            ['No strong signs found', stats.authenticCount],
+            ['Possible alteration', stats.manipulatedCount],
+            ['Possible AI signals', stats.aiGeneratedCount],
           ].map(([label, value]) => (
             <div key={label} className="glass rounded-2xl p-5 text-center">
               <p className="text-2xl font-bold text-white">{Number(value).toLocaleString()}</p>

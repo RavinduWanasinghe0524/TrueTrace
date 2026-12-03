@@ -28,15 +28,15 @@ const categories = [
     faqs: [
       {
         q: 'How accurate is TrueTrace?',
-        a: 'Our system combines 4 independent forensic methods for high reliability. We always show a confidence score so you can judge the certainty — no system is 100% perfect.',
+        a: 'TrueTrace combines four image checks. Their thresholds have not yet been calibrated on a real-world labeled image set, so treat findings as leads for review.',
       },
       {
-        q: 'What does the confidence score mean?',
-        a: '68–100% means the photo appears authentic. 40–67% means we found some suspicious signals but results are inconclusive. 0–39% means clear signs of manipulation were detected.',
+        q: 'What does an inconclusive result mean?',
+        a: 'The checks cannot verify origin. This may happen when a check fails or when no strong irregularity is found. Ask for the original file when the decision matters.',
       },
       {
         q: 'Can it detect all types of edits?',
-        a: 'We detect most common edits: copy-paste cloning, Photoshop/GIMP filters, retouching, and compositing. Very subtle professional edits may score in the uncertain range.',
+        a: 'The checks may flag compression, noise, metadata, or repeated regions. They can miss edits or flag ordinary processing, so review the original file and context.',
       },
     ],
   },

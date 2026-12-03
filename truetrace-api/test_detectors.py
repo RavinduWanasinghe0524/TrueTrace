@@ -46,9 +46,7 @@ async def main():
 
     print(f"Overall Verdict     : {verdict}")
     print(f"Category            : {result.category}")
-    print(f"Is AI Generated     : {result.isAiGenerated}")
-    print(f"Authenticity Score  : {result.finalScore}%")
-    print(f"Confidence          : {result.confidence}%")
+    print(f"Heuristic score     : {result.finalScore} (uncalibrated)")
     print(f"Summary             : {result.summary}")
     print("-" * 60)
 

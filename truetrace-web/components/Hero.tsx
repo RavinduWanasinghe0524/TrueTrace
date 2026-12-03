@@ -192,7 +192,7 @@ export default function Hero() {
         >
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-glow" style={{ boxShadow: '0 0 8px #10b981' }} />
           <span className="text-xs font-semibold text-slate-300 tracking-wider uppercase">
-            AI-Powered Photo Forensics
+            Image Investigation
           </span>
         </motion.div>
 

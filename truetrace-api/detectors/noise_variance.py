@@ -102,7 +102,7 @@ def _noise_map_to_image(noise_map: np.ndarray, original_size: tuple[int, int]) -
     return buf.getvalue()
 
 
-async def analyze_noise_variance(image_bytes: bytes) -> tuple[DetectorResult, bytes]:
+def analyze_noise_variance(image_bytes: bytes) -> tuple[DetectorResult, bytes]:
     """Returns (DetectorResult, noise_map_image_bytes)."""
     try:
         gray = _image_to_gray_array(image_bytes)
@@ -118,8 +118,7 @@ async def analyze_noise_variance(image_bytes: bytes) -> tuple[DetectorResult, by
             details = (
                 f"Abnormal noise distribution detected (score: {score:.0f}). "
                 + "; ".join(flags) + ". "
-                "Inconsistent noise patterns across blocks are a strong indicator "
-                "of region cloning, splicing, or compositing."
+                "Noise varies across blocks; texture and processing can also cause this."
             )
         elif score >= 25:
             result = "Warning"
@@ -132,7 +131,7 @@ async def analyze_noise_variance(image_bytes: bytes) -> tuple[DetectorResult, by
             result = "Pass"
             details = (
                 f"Noise distribution is uniform across image blocks (score: {score:.0f}). "
-                "No evidence of splicing or region cloning."
+                "This check found no strong noise irregularity."
             )
 
         return (
@@ -153,8 +152,8 @@ async def analyze_noise_variance(image_bytes: bytes) -> tuple[DetectorResult, by
             DetectorResult(
                 detector="Noise Variance",
                 result="Warning",
-                score=25.0,
-                details=f"Noise analysis could not complete: {str(e)[:80]}",
+                score=0.0,
+                details="Noise check unavailable",
             ),
             buf.getvalue(),
         )

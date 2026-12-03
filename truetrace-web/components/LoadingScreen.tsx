@@ -13,7 +13,7 @@ const stages = [
   { name: 'Scanning Image Metadata', sub: 'Inspecting EXIF data and headers...', icon: <MetaIcon /> },
   { name: 'Error Level Analysis', sub: 'Detecting compression anomalies...', icon: <ELAIcon /> },
   { name: 'Noise Pattern Detection', sub: 'Mapping digital noise variance...', icon: <NoiseIcon /> },
-  { name: 'Finalizing Results', sub: 'Computing confidence scores...', icon: <FinalIcon /> },
+  { name: 'Finalizing Results', sub: 'Preparing findings...', icon: <FinalIcon /> },
 ];
 
 function InitIcon() {
