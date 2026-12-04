@@ -9,12 +9,12 @@ Goal: a trustworthy image investigation assistant for online-sale photos, damage
 - [x] Preserve the complete report and debug images in cached responses.
 - [x] Retain only anonymous aggregate fields for 30 days, remove legacy identifying fields at API startup, and align privacy copy.
 - [x] Return useful errors without backend exception details and time out the Next.js to Python request.
-- [ ] Limit by a signed client IP behind the web proxy and reject production uploads during Redis outages. Concurrent request checks are written but must be run in a working async test environment.
+- [x] Limit by a signed client IP behind the web proxy and reject production uploads during Redis outages. Concurrent request checks pass.
 - [x] Count stats by verdict category and show unavailable stats as unavailable.
 
 ## Phase 2 — Establish reliable detection
 
-In progress: cautious result wording, an inconclusive state, focused diagnosis tests, a real-image evaluation command, and worker-thread execution are implemented. Accuracy, calibration, detector value, and load measurements remain open until real labeled images and a runnable async test environment are available.
+In progress: cautious result wording, an inconclusive state, 16 passing regression tests, a real-image evaluation command, and bounded worker-thread execution are implemented. Accuracy, calibration, and detector value remain open until real labeled images are available.
 
 - [ ] Collect a consented, labeled real-world set: original camera photos, ordinary edits, AI images from several generators, resaved/social-media images, receipts, and altered receipts.
 - [ ] Split that set into tuning and untouched evaluation groups. Record precision, recall, and false-positive rate by category and image source.
@@ -22,9 +22,9 @@ In progress: cautious result wording, an inconclusive state, focused diagnosis t
 - [ ] Calibrate findings against the untouched real-image evaluation set.
 - [ ] Verify which detectors add value on the real set; remove or revise checks that mainly respond to compression, scanning, or resizing.
 - [x] Add focused tests for diagnosis thresholds, detector failures, and the inconclusive API response shape.
-- [ ] Run the upload and cache tests in a working async environment and add an end-to-end response check.
+- [x] Run upload and cache tests in a working async environment and add an ASGI response check.
 - [x] Move CPU-heavy detector work off the async event loop.
-- [ ] Measure latency and memory with several concurrent uploads.
+- [x] Measure local latency and memory with 1, 2, and 4 concurrent uploads; keep production measurement for Phase 5.
 
 ## Phase 3 — Build the distinctive investigation report
 
