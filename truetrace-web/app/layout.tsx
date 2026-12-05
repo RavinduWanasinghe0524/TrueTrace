@@ -1,19 +1,7 @@
-import type { Metadata } from "next";
-import { Space_Grotesk, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-heading",
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-  display: "swap",
-});
+export const viewport: Viewport = { themeColor: "#f5f2e9" };
 
 export const metadata: Metadata = {
   title: "TrueTrace — Image Investigation | IronLogix",
@@ -42,18 +30,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#030712" />
-      </head>
-      <body
-        className={`${spaceGrotesk.variable} ${inter.variable} antialiased`}
-        style={{ fontFamily: "var(--font-body, Inter), sans-serif" }}
-        suppressHydrationWarning
-      >
-        {children}
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

@@ -11,6 +11,7 @@ interface Stats {
 
 export default function StatsBar() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -20,13 +21,16 @@ export default function StatsBar() {
         return response.json();
       })
       .then(setStats)
-      .catch(() => setStats(null));
+      .catch(() => setStats(null))
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, []);
 
   return (
-    <section className="relative z-10 py-8 px-4" aria-label="Recent analysis statistics">
-      <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
+    <section className="pb-4" aria-label="Recent analysis statistics">
+      <div className="stats-grid" aria-live="polite">
         {stats ? (
           [
             ['Images reviewed', stats.totalAnalyses],
@@ -34,16 +38,16 @@ export default function StatsBar() {
             ['Possible alteration', stats.manipulatedCount],
             ['Possible AI signals', stats.aiGeneratedCount],
           ].map(([label, value]) => (
-            <div key={label} className="glass rounded-2xl p-5 text-center">
-              <p className="text-2xl font-bold text-white">{Number(value).toLocaleString()}</p>
-              <p className="text-xs text-slate-400">{label}</p>
+            <div key={label} className="stats-item">
+              <p className="stats-value">{Number(value).toLocaleString()}</p>
+              <p className="report-note">{label}</p>
             </div>
           ))
         ) : (
-          <p className="col-span-full text-center text-sm text-slate-400">Recent statistics are unavailable.</p>
+          <p className="col-span-full report-note">{loading ? 'Loading statistics…' : 'Recent statistics are unavailable.'}</p>
         )}
       </div>
-      <p className="text-center text-xs text-slate-500 mt-3">Statistics cover the last 30 days.</p>
+      {stats && <p className="report-note">Statistics cover the last 30 days.</p>}
     </section>
   );
 }
