@@ -14,7 +14,7 @@ export interface AnalysisResult {
   confidence?: number;
   summary?: string;
   provenance?: {
-    status: 'verified' | 'invalid' | 'missing' | 'unavailable';
+    status: 'verified' | 'untrusted' | 'invalid' | 'missing' | 'unavailable';
     message: string;
   };
   debugImages?: {

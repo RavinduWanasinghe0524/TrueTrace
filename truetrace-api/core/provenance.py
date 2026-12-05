@@ -23,6 +23,9 @@ def check_provenance(image_bytes: bytes, mime_type: str) -> ProvenanceResult:
 
     if not store.get("active_manifest"):
         return ProvenanceResult(status="missing", message="No embedded Content Credentials found. This does not imply manipulation.")
-    if store.get("validation_status"):
+    validation = store.get("validation_status") or []
+    if validation and all(item.get("code") == "signingCredential.untrusted" for item in validation):
+        return ProvenanceResult(status="untrusted", message="Embedded Content Credentials were found, but the signer is not trusted by this checker. This does not prove the file was altered.")
+    if validation:
         return ProvenanceResult(status="invalid", message="Embedded Content Credentials did not pass validation. Check the original file and its history.")
-    return ProvenanceResult(status="verified", message="Embedded Content Credentials passed the SDK's available checks. This does not establish that the pictured claim is true or that the signer is trusted.")
+    return ProvenanceResult(status="verified", message="Embedded Content Credentials passed the SDK's available validation checks. This does not establish that the pictured claim is true.")

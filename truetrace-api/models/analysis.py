@@ -16,7 +16,7 @@ class DebugImages(BaseModel):
 
 
 class ProvenanceResult(BaseModel):
-    status: Literal["verified", "invalid", "missing", "unavailable"]
+    status: Literal["verified", "untrusted", "invalid", "missing", "unavailable"]
     message: str
 
 

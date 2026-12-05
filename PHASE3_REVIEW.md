@@ -4,7 +4,7 @@
 
 The report download is created only after a click, in the browser. TrueTrace does not create a server-side share link or store the downloaded report. The text file excludes the uploaded image, file name, raw metadata, diagnostic views, and numeric detector scores. Its recipient controls access and deletion; the app cannot expire a local copy. The ordinary API result remains subject to the existing 24-hour cache policy.
 
-Content Credentials are a separate provenance check. A missing credential is not evidence of manipulation. A credential that passes the SDK's checks is not proof that the pictured claim is true, and the current integration does not establish signer trust against a maintained trust list.
+Content Credentials are a separate provenance check. A missing credential is not evidence of manipulation. An untrusted signer is reported separately from a broken credential. A credential that passes the SDK's checks is not proof that the pictured claim is true. The current integration does not configure a separate maintained trust list.
 
 ## Target user check still needed
 
