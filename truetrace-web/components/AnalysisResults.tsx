@@ -1,482 +1,97 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { AnalysisResult } from '@/lib/types';
-import { useState, useEffect, useRef } from 'react';
+import { AnalysisResult, InvestigationPurpose } from '@/lib/types';
 
-interface AnalysisResultsProps {
-  result: AnalysisResult;
-}
-
-/* ── Detector SVG icons ───────────────────────────────────────────── */
-const detectorIcons: Record<string, React.ReactNode> = {
-  'ELA': (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <path d="M3 12h3l3-6 4 10 3-6 2 2h3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ),
-  'Metadata': (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-      <path d="M14 2v6h6M8 13h8M8 17h5" strokeLinecap="round" />
-    </svg>
-  ),
-  'Noise Variance': (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-      <path d="M2 12h2M6 12h.01M10 6v12M14 8v8M18 10v4M22 12h-2" strokeLinecap="round" />
-    </svg>
-  ),
-  'AI Forensics': (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" strokeLinecap="round" />
-      <path d="M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" strokeLinecap="round" />
-    </svg>
-  ),
+const purposes: Record<InvestigationPurpose, { claim: string; next: string }> = {
+  product: { claim: 'Does this product photo reliably show the item being offered?', next: 'Ask the seller for a new photo with an agreed detail. Compare it with the listing and keep the original files.' },
+  damage: { claim: 'Does this photo reliably document the claimed damage?', next: 'Request the original camera file and additional angles. Compare them with the claim timeline and inspection records.' },
+  receipt: { claim: 'Does this receipt image reliably document the transaction?', next: 'Verify the transaction with the merchant or payment provider through an independent channel. Compare the original receipt with the order record.' },
+  general: { claim: 'Does this image show signs that warrant further investigation?', next: 'Request the original file and corroborate the image with an independent source before relying on it.' },
 };
 
-/* ── Detector Card ────────────────────────────────────────────────── */
-function DetectorCard({
-  detector, index,
-}: {
-  detector: AnalysisResult['results'][0];
-  index: number;
-}) {
-  const [open, setOpen] = useState(false);
+const signals: Record<string, { finding: string; alternative: string }> = {
+  Metadata: { finding: 'File metadata contains a detail worth checking.', alternative: 'Sharing, export, or privacy tools can remove or change metadata.' },
+  ELA: { finding: 'Compression differences appear across the image.', alternative: 'Repeated saving, texture, and ordinary processing can produce similar differences.' },
+  'Noise Variance': { finding: 'Image noise varies across the frame.', alternative: 'Lighting, texture, denoising, and camera processing also change noise.' },
+  'AI Forensics': { finding: 'Image statistics show an unusual pattern.', alternative: 'Compression, resizing, and other processing can create similar patterns.' },
+};
 
-  const palette = {
-    Pass:    { bar: '#10b981', text: 'text-emerald-400', bg: 'bg-emerald-500/8', border: 'border-emerald-500/20', label: 'Clean', dot: '#10b981' },
-    Warning: { bar: '#f59e0b', text: 'text-amber-400',   bg: 'bg-amber-500/8',   border: 'border-amber-500/20',   label: 'Suspicious', dot: '#f59e0b' },
-    Fail:    { bar: '#ef4444', text: 'text-rose-400',    bg: 'bg-rose-500/8',    border: 'border-rose-500/20',    label: 'Flagged', dot: '#ef4444' },
-  };
+export default function AnalysisResults({ result, purpose }: { result: AnalysisResult; purpose: InvestigationPurpose }) {
+  const context = purposes[purpose];
+  const flagged = result.results.filter((item) => item.result !== 'Pass' && item.score > 0 && !item.details.toLowerCase().includes('unavailable')).slice(0, 3);
+  const evidence = flagged.length ? flagged : result.results.filter((item) => item.result === 'Pass').slice(0, 1);
+  const provenance = result.provenance ?? { status: 'unavailable', message: 'Content Credentials were not checked for this report.' };
 
-  const c = palette[detector.result] || palette.Warning;
-
-  const descriptions: Record<string, string> = {
-    'ELA': 'Error Level Analysis compares JPEG re-compression differences. Bright areas can have several causes, including texture and prior processing.',
-    'Metadata': 'Metadata can show software and camera information. Missing tags are common after sharing and do not prove editing.',
-    'Noise Variance': 'Noise levels can vary across an image because of texture, lighting, processing, or an edit.',
-    'AI Forensics': 'These image statistics may suggest synthesis or alteration. They are not a reliable proof of image origin.',
-  };
-
-  return (
-    <motion.div
-      className={`rounded-xl border ${c.border} overflow-hidden`}
-      style={{ background: 'rgba(255,255,255,0.02)' }}
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.1 + 0.8 }}
-    >
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-3 p-4 hover:bg-white/5 transition-all cursor-pointer"
-        aria-expanded={open}
-      >
-        <div className={`flex-shrink-0 p-2 rounded-lg ${c.bg} ${c.text}`}>
-          {detectorIcons[detector.detector] ?? (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-5 h-5">
-              <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" strokeLinecap="round" />
-            </svg>
-          )}
-        </div>
-
-        <div className="flex-1 min-w-0 text-left">
-          <div className="flex items-center gap-2 mb-1.5">
-            <p className="text-sm font-semibold text-white">{detector.detector}</p>
-            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${c.text} border ${c.border}`} style={{ background: `${c.dot}10` }}>
-              {c.label}
-            </span>
-          </div>
-        </div>
-
-        <motion.div
-          animate={{ rotate: open ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="flex-shrink-0 text-slate-500"
-        >
-          <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-            <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-          </svg>
-        </motion.div>
-      </button>
-
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="overflow-hidden"
-          >
-            <div className="px-4 pb-4 space-y-3 border-t border-white/5 pt-3">
-              <p className="text-xs text-slate-400 leading-relaxed italic">{descriptions[detector.detector]}</p>
-              <pre className="text-xs text-slate-300 rounded-lg p-3 whitespace-pre-wrap font-mono leading-relaxed" style={{ background: 'rgba(0,0,0,0.4)' }}>
-                {detector.details}
-              </pre>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
-/* ── Main Results Component ───────────────────────────────────────── */
-export default function AnalysisResults({ result }: AnalysisResultsProps) {
-  const [showDetails, setShowDetails] = useState(false);
-  const particlesFiredRef = useRef(false);
-  const [showParticles, setShowParticles] = useState(false);
-
-  useEffect(() => {
-    if (!particlesFiredRef.current) {
-      particlesFiredRef.current = true;
-      setShowParticles(true);
-      setTimeout(() => setShowParticles(false), 2500);
-    }
-  }, []);
-
-  const getVerdict = () => {
-    if (result.category === 'inconclusive') {
-      return {
-        title: result.verdict === 'No Strong Signs Found' ? 'NO STRONG SIGNS FOUND' : 'INCONCLUSIVE',
-        message: result.summary || 'The checks cannot establish whether this image is original.',
-        color: '#f59e0b', textColor: 'text-amber-400', borderColor: 'border-amber-500/35',
-        bgColor: 'rgba(245,158,11,0.08)', badge: 'UNVERIFIED', badgeBg: '#d97706', icon: 'warning',
-      };
-    }
-    // 1. Explicit AI Generation
-    const isAi =
-      result.category === 'ai_generated';
-
-    if (isAi) {
-      return {
-        title: 'POSSIBLE AI SIGNALS',
-        message:
-          result.summary ||
-          'Some patterns resemble generated images, but this is not proof of origin.',
-        color: '#a855f7',
-        textColor: 'text-purple-400',
-        borderColor: 'border-purple-500/35',
-        bgColor: 'rgba(168,85,247,0.08)',
-        badge: 'NEEDS REVIEW',
-        badgeBg: '#9333ea',
-        icon: 'ai',
-      };
-    }
-
-    // 2. Document Tampering
-    const isDocTampered =
-      result.category === 'document_tampered';
-
-    if (isDocTampered) {
-      return {
-        title: 'POSSIBLE DOCUMENT ALTERATION',
-        message:
-          result.summary ||
-          'Some document features merit a closer look.',
-        color: '#f43f5e',
-        textColor: 'text-rose-400',
-        borderColor: 'border-rose-500/35',
-        bgColor: 'rgba(244,63,94,0.08)',
-        badge: 'NEEDS REVIEW',
-        badgeBg: '#e11d48',
-        icon: 'doc',
-      };
-    }
-
-    // 3. Clear Signs of Manipulation
-    if (result.category === 'manipulated_image' && result.verdict === 'Possible Image Alteration') {
-      return {
-        title: 'POSSIBLE IMAGE ALTERATION',
-        message:
-          result.summary ||
-          'One or more checks found an irregularity worth reviewing.',
-        color: '#ef4444',
-        textColor: 'text-red-400',
-        borderColor: 'border-red-500/35',
-        bgColor: 'rgba(239,68,68,0.08)',
-        badge: 'NEEDS REVIEW',
-        badgeBg: '#dc2626',
-        icon: 'x',
-      };
-    }
-
-    // 4. Possibly Modified
-    if (result.category === 'manipulated_image') {
-      return {
-        title: 'POSSIBLY MODIFIED',
-        message:
-          result.summary ||
-          'Some suspicious signals detected — re-compression or minor adjustments present.',
-        color: '#f59e0b',
-        textColor: 'text-amber-400',
-        borderColor: 'border-amber-500/35',
-        bgColor: 'rgba(245,158,11,0.08)',
-        badge: 'UNCERTAIN',
-        badgeBg: '#d97706',
-        icon: 'warning',
-      };
-    }
-
-    // 5. Likely Authentic
-    return {
-      title: 'NO STRONG SIGNS FOUND',
-      message:
-        result.summary ||
-        'The checks found no strong irregularity, but they cannot verify origin.',
-      color: '#10b981',
-      textColor: 'text-emerald-400',
-      borderColor: 'border-emerald-500/30',
-      bgColor: 'rgba(16,185,129,0.08)',
-      badge: 'UNVERIFIED',
-      badgeBg: '#059669',
-      icon: 'check',
-    };
-  };
-
-  const v = getVerdict();
-  const failCount = result.results.filter((r) => r.result === 'Fail').length;
-  const passCount = result.results.filter((r) => r.result === 'Pass').length;
-  const warnCount = result.results.filter((r) => r.result === 'Warning').length;
-
-  const VerdictIcon = () => {
-    if (v.icon === 'ai') {
-      return (
-        <div className="relative flex items-center justify-center">
-          <div className="absolute inset-0 blur-lg bg-purple-500/30 rounded-full" />
-          <svg viewBox="0 0 24 24" fill="none" stroke={v.color} strokeWidth="2" className="w-10 h-10 relative z-10">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
-          </svg>
-        </div>
-      );
-    }
-    if (v.icon === 'doc') {
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke={v.color} strokeWidth="2.2" className="w-10 h-10">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01" />
-        </svg>
-      );
-    }
-    if (v.icon === 'check') {
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke={v.color} strokeWidth="2.5" className="w-10 h-10">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      );
-    }
-    if (v.icon === 'warning') {
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke={v.color} strokeWidth="2.5" className="w-10 h-10">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-        </svg>
-      );
-    }
-    return (
-      <svg viewBox="0 0 24 24" fill="none" stroke={v.color} strokeWidth="2.5" className="w-10 h-10">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    );
-  };
+  function downloadReport() {
+    const lines = [
+      'TrueTrace investigation report',
+      `Claim: ${context.claim}`,
+      `Finding: ${result.verdict || 'Inconclusive'}. ${result.summary || ''}`,
+      ...evidence.map((item) => `${item.detector}: ${item.result === 'Pass' ? 'No strong irregularity from this check.' : signals[item.detector]?.finding || 'A check returned a finding.'} Alternative: ${signals[item.detector]?.alternative || 'This signal may have another cause.'} Evidence region: whole image; this check does not locate a specific edit.`),
+      `Content Credentials: ${provenance.message}`,
+      `Next step: ${context.next}`,
+      'These checks are uncalibrated and cannot prove an image is authentic or manipulated.',
+    ];
+    const url = URL.createObjectURL(new Blob([lines.join('\n\n')], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'truetrace-report.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   return (
-    <div className="relative z-10 py-12 px-4">
-      {/* Confetti particles on authentic pass */}
-      {showParticles && v.icon === 'check' && (
-        <div className="fixed inset-0 pointer-events-none z-50">
-          {Array.from({ length: 60 }).map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-2 h-2 rounded-full"
-              style={{ left: '50%', top: '30%', background: `hsl(${(i * 6) % 360}, 80%, 60%)` }}
-              initial={{ scale: 0, opacity: 1 }}
-              animate={{
-                x: Math.cos((i / 60) * Math.PI * 2) * (200 + Math.random() * 300),
-                y: Math.sin((i / 60) * Math.PI * 2) * (200 + Math.random() * 300),
-                scale: [0, 1.5, 0],
-                opacity: [1, 0.7, 0],
-              }}
-              transition={{ duration: 2, ease: 'easeOut', delay: Math.random() * 0.4 }}
-            />
-          ))}
+    <section className="relative z-10 mx-auto max-w-3xl space-y-6 px-4 py-10 text-slate-100" aria-labelledby="report-heading">
+      <header className="rounded-2xl border border-white/15 bg-slate-950/75 p-6 sm:p-8">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-cyan-300">Investigation report</p>
+        <h1 id="report-heading" className="text-2xl font-bold sm:text-3xl">{result.verdict || 'Inconclusive'}</h1>
+        <p className="mt-4 text-sm text-slate-300"><strong className="text-white">Claim being checked:</strong> {context.claim}</p>
+        <p className="mt-3 leading-relaxed text-slate-200">{result.summary || 'The image checks did not establish a reliable conclusion.'}</p>
+        <p className="mt-4 text-sm text-amber-200">This finding is not a probability or proof of origin.</p>
+      </header>
+
+      <div>
+        <h2 className="mb-3 text-xl font-semibold">Evidence to review</h2>
+        {!evidence.length && <p className="rounded-xl border border-white/15 bg-slate-950/70 p-5 text-sm text-slate-300">The checks did not produce a usable supporting signal. Try an original image.</p>}
+        <div className="grid gap-3">
+          {evidence.map((item) => {
+            const visual = item.detector === 'ELA' ? result.debugImages?.ela : item.detector === 'Noise Variance' ? result.debugImages?.noiseMap : undefined;
+            return (
+              <article key={item.detector} className="rounded-xl border border-white/15 bg-slate-950/70 p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300">{item.detector}</p>
+                <h3 className="mt-2 font-semibold">{item.result === 'Pass' ? 'No strong irregularity from this check' : signals[item.detector]?.finding || 'A signal needs review'}</h3>
+                <p className="mt-3 text-sm text-slate-300"><strong className="text-white">Alternative explanation:</strong> {signals[item.detector]?.alternative || 'The check is not conclusive on its own.'}</p>
+                <p className="mt-2 text-sm text-slate-300"><strong className="text-white">Evidence region:</strong> Whole image. This check does not identify a precise edit location.</p>
+                {visual && <figure className="mt-4 max-w-sm"><img src={visual} alt={`${item.detector} diagnostic view of the uploaded image`} className="w-full rounded-lg border border-white/15" /><figcaption className="mt-2 text-xs text-slate-400">Diagnostic view. Bright or uneven areas alone do not establish an edit.</figcaption></figure>}
+              </article>
+            );
+          })}
         </div>
-      )}
+      </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 32 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, type: 'spring', stiffness: 80 }}
-        className="max-w-2xl mx-auto space-y-4"
-      >
-        {/* ── VERDICT CARD ── */}
-        <motion.div
-          className="rounded-3xl p-8 border relative overflow-hidden glass-holo"
-          style={{
-            borderColor: `${v.color}35`,
-            background: v.bgColor,
-          }}
-          whileHover={{ scale: 1.005 }}
-          transition={{ type: 'spring', stiffness: 300 }}
-        >
-          {/* Ambient pulse glow */}
-          <motion.div
-            className="absolute inset-0 opacity-15 pointer-events-none rounded-3xl"
-            animate={{
-              background: [
-                `radial-gradient(circle at 25% 50%, ${v.color}60, transparent 60%)`,
-                `radial-gradient(circle at 75% 50%, ${v.color}60, transparent 60%)`,
-                `radial-gradient(circle at 25% 50%, ${v.color}60, transparent 60%)`,
-              ],
-            }}
-            transition={{ duration: 5, repeat: Infinity }}
-          />
+      <section className="rounded-xl border border-white/15 bg-slate-950/70 p-5" aria-labelledby="provenance-heading">
+        <h2 id="provenance-heading" className="text-lg font-semibold">Content Credentials</h2>
+        <p className="mt-2 text-sm text-slate-300">{provenance.message}</p>
+        <p className="mt-2 text-xs text-slate-400">This provenance check is separate from the image checks. Missing credentials do not prove manipulation; valid credentials do not prove the pictured claim is true.</p>
+      </section>
 
-          {/* Scan lines */}
-          <div className="absolute inset-0 scan-lines rounded-3xl opacity-20 pointer-events-none" />
+      <section className="rounded-xl border border-cyan-400/25 bg-cyan-400/5 p-5" aria-labelledby="next-heading">
+        <h2 id="next-heading" className="text-lg font-semibold">Recommended next step</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-200">{context.next}</p>
+      </section>
 
-          {/* Header */}
-          <div className="flex items-start justify-between mb-6 relative z-10">
-            <div>
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-1.5">
-                Forensic Analysis Complete
-              </p>
-              <h2
-                className={`text-2xl md:text-3xl font-black ${v.textColor}`}
-                style={{ fontFamily: 'var(--font-heading), sans-serif' }}
-              >
-                {v.title}
-              </h2>
-              <p className="text-sm text-slate-300 mt-1.5 max-w-sm leading-relaxed">{v.message}</p>
-            </div>
-            <motion.div
-              initial={{ scale: 0, rotate: -180 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ delay: 0.3, type: 'spring', stiffness: 200 }}
-              className="flex-shrink-0 ml-4"
-            >
-              <VerdictIcon />
-            </motion.div>
-          </div>
+      <details className="rounded-xl border border-white/15 bg-slate-950/70 p-5">
+        <summary className="cursor-pointer font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">Full detector details</summary>
+        <p className="mt-3 text-xs text-slate-400">Detector scores are uncalibrated internal signals, not probabilities.</p>
+        <div className="mt-4 space-y-3">
+          {result.results.map((item) => <div key={item.detector} className="border-t border-white/10 pt-3 text-sm"><strong>{item.detector} · {item.result}</strong><p className="mt-1 whitespace-pre-wrap text-slate-300">{item.details}</p></div>)}
+        </div>
+      </details>
 
-          {/* Check counts */}
-          <div className="flex items-center justify-around relative z-10 mb-6 flex-wrap gap-4">
-            <p className="max-w-xs text-sm text-slate-300">These checks show possible signals, not a verified probability or proof of origin.</p>
-
-            <div className="space-y-4">
-              {[
-                { count: passCount, label: 'Checks passed', color: '#10b981' },
-                { count: warnCount, label: 'Warnings', color: '#f59e0b' },
-                { count: failCount, label: 'Failed checks', color: '#ef4444' },
-              ].map((s) => (
-                <div key={s.label} className="flex items-center gap-3">
-                  <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color, boxShadow: `0 0 8px ${s.color}` }} />
-                  <div>
-                    <p className="text-2xl font-black tabular-nums" style={{ color: s.color, fontFamily: 'var(--font-heading), sans-serif' }}>{s.count}</p>
-                    <p className="text-[11px] text-slate-400">{s.label}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Badge */}
-          <motion.div
-            className="text-center relative z-10"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 1, type: 'spring' }}
-          >
-            <span
-              className="inline-flex items-center gap-2 text-xs font-black px-6 py-2.5 rounded-full text-white tracking-widest uppercase"
-              style={{ background: v.badgeBg, boxShadow: `0 0 20px ${v.badgeBg}60` }}
-            >
-              {v.badge}
-            </span>
-          </motion.div>
-        </motion.div>
-
-        {/* ── DETAILS TOGGLE ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-        >
-          <motion.button
-            onClick={() => setShowDetails(!showDetails)}
-            className="w-full px-6 py-4 glass rounded-xl hover:bg-white/5 transition-all text-sm font-semibold text-slate-300 flex items-center justify-center gap-2 cursor-pointer"
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-          >
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 text-cyan-400">
-              <circle cx="10" cy="10" r="7" />
-              <path d="M10 6v4l3 2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {showDetails ? 'Hide Forensic Breakdown' : 'View Forensic Breakdown — All 4 Checks'}
-            <motion.div animate={{ rotate: showDetails ? 180 : 0 }} transition={{ duration: 0.2 }}>
-              <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-              </svg>
-            </motion.div>
-          </motion.button>
-
-          <AnimatePresence>
-            {showDetails && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3 }}
-                className="mt-3 space-y-2"
-              >
-                <p className="text-xs text-slate-400 text-center px-4 mb-3">
-                  Click any check to expand its findings. Internal scores are uncalibrated signals, not probabilities.
-                </p>
-
-                {result.results.map((det, i) => (
-                  <DetectorCard key={det.detector} detector={det} index={i} />
-                ))}
-
-                {/* Debug images */}
-                {result.debugImages && (
-                  <motion.div
-                    className="glass rounded-xl p-5 mt-3"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 }}
-                  >
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4 text-cyan-400">
-                        <rect x="2" y="3" width="16" height="14" rx="2" />
-                        <circle cx="7.5" cy="8.5" r="1.5" />
-                        <path d="M18 14l-5-5L5 18" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      Forensic Visualizations
-                    </p>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        { src: result.debugImages.ela, label: 'ELA Map', sub: 'Bright spots = compression anomalies' },
-                        { src: result.debugImages.noiseMap, label: 'Noise Map', sub: 'Color disparities = spliced regions' },
-                      ].map((img) => (
-                        <div key={img.label}>
-                          <p className="text-[11px] text-slate-400 mb-1.5 font-medium">{img.label}</p>
-                          <p className="text-[10px] text-slate-500 mb-2">{img.sub}</p>
-                          <img
-                            src={img.src}
-                            alt={img.label}
-                            className="w-full rounded-lg border border-white/8"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-      </motion.div>
-    </div>
+      <div>
+        <button type="button" onClick={downloadReport} className="rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">Download redacted text report</button>
+        <p className="mt-2 text-xs text-slate-400">Created on your device. The download omits the image, file name, raw metadata, and diagnostic views. You control the downloaded copy.</p>
+      </div>
+    </section>
   );
 }

@@ -13,8 +13,14 @@ export interface AnalysisResult {
   category?: 'ai_generated' | 'document_tampered' | 'manipulated_image' | 'authentic' | 'general' | string;
   confidence?: number;
   summary?: string;
+  provenance?: {
+    status: 'verified' | 'invalid' | 'missing' | 'unavailable';
+    message: string;
+  };
   debugImages?: {
     ela: string;
     noiseMap: string;
   } | null;
 }
+
+export type InvestigationPurpose = 'product' | 'damage' | 'receipt' | 'general';

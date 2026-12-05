@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 from PIL import Image
 
 from main import app
-from models.analysis import AnalysisResult, DetectorResult
+from models.analysis import AnalysisResult, DetectorResult, ProvenanceResult
 
 
 def jpeg():
@@ -57,11 +57,13 @@ class ApiFlowTests(unittest.IsolatedAsyncioTestCase):
              patch("routers.analyze.get_cached_result", return_value=("hash", None)), \
              patch("routers.analyze.cache_result"), \
              patch("routers.analyze.get_analyses_collection", return_value=collection), \
+             patch("routers.analyze.check_provenance", return_value=ProvenanceResult(status="missing", message="No credentials")), \
              patch("routers.analyze.analyze_image", return_value=(result, result.verdict)):
             status, body = await post(jpeg())
         self.assertEqual(status, 200)
         self.assertEqual(body["category"], "inconclusive")
         self.assertIsNone(body["debugImages"])
+        self.assertEqual(body["provenance"]["status"], "missing")
         collection.insert_one.assert_awaited_once()
 
     async def test_invalid_image_is_rejected(self):
@@ -72,10 +74,12 @@ class ApiFlowTests(unittest.IsolatedAsyncioTestCase):
     async def test_cached_response_keeps_debug_images(self):
         cached = {"results": [], "finalScore": 50, "verdict": "Inconclusive", "category": "inconclusive", "debugImages": None}
         with patch("routers.analyze.check_rate_limit", return_value={}), \
-             patch("routers.analyze.get_cached_result", return_value=("hash", cached)):
+             patch("routers.analyze.get_cached_result", return_value=("hash", cached)), \
+             patch("routers.analyze.check_provenance", return_value=ProvenanceResult(status="missing", message="No credentials")):
             status, body = await post(jpeg())
         self.assertEqual(status, 200)
         self.assertIn("debugImages", body)
+        self.assertEqual(body["provenance"]["status"], "missing")
 
 
 if __name__ == "__main__":
