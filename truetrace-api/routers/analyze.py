@@ -3,10 +3,12 @@ Router - POST /api/analyze  |  GET /api/stats
 """
 import logging
 import io
+import asyncio
 from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Response
 from PIL import Image, UnidentifiedImageError
 from models.analysis import AnalysisResult, AnalysisDocument
 from core.analyzer import analyze_image
+from core.provenance import check_provenance
 from core.rate_limiter import check_rate_limit, get_cached_result, cache_result
 from db.mongo import get_analyses_collection
 
@@ -61,6 +63,8 @@ async def analyze(request: Request, response: Response, image: UploadFile = File
     # 4. Check result cache (skip re-processing same image)
     file_hash, cached = await get_cached_result(image_bytes)
     if cached:
+        if "provenance" not in cached or cached["provenance"] is None:
+            cached["provenance"] = (await asyncio.to_thread(check_provenance, image_bytes, "image/jpeg" if content_type == "image/jpg" else content_type)).model_dump()
         response.headers["X-Cache"] = "HIT"
         logger.info("Returning cached analysis")
         return cached
@@ -71,6 +75,7 @@ async def analyze(request: Request, response: Response, image: UploadFile = File
     # 5. Run the forensic pipeline
     try:
         result, verdict = await analyze_image(image_bytes)
+        result.provenance = await asyncio.to_thread(check_provenance, image_bytes, "image/jpeg" if content_type == "image/jpg" else content_type)
     except Exception as e:
         logger.error(f"Analysis pipeline error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Analysis failed. Please try another image.")

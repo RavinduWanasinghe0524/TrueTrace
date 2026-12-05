@@ -3,10 +3,13 @@
 import { useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence, useSpring, useMotionValue } from 'framer-motion';
 import Image from 'next/image';
+import { InvestigationPurpose } from '@/lib/types';
 
 interface FileUploadProps {
   onAnalyze: (file: File) => void;
   isAnalyzing: boolean;
+  purpose: InvestigationPurpose;
+  onPurposeChange: (purpose: InvestigationPurpose) => void;
 }
 
 /* ──────────────────────────────────────────
@@ -139,7 +142,7 @@ function ParticleBurst({ active }: { active: boolean }) {
   );
 }
 
-export default function FileUpload({ onAnalyze, isAnalyzing }: FileUploadProps) {
+export default function FileUpload({ onAnalyze, isAnalyzing, purpose, onPurposeChange }: FileUploadProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -195,6 +198,23 @@ export default function FileUpload({ onAnalyze, isAnalyzing }: FileUploadProps) 
   return (
     <section id="upload-section" className="relative z-10 py-8 px-4">
       <div className="max-w-3xl mx-auto">
+        <fieldset className="mb-6 rounded-2xl border border-white/15 bg-slate-950/60 p-5">
+          <legend className="px-2 text-sm font-semibold text-white">What are you checking?</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {([
+              ['product', 'Product photo'],
+              ['damage', 'Damage claim'],
+              ['receipt', 'Receipt'],
+              ['general', 'General image'],
+            ] as const).map(([value, label]) => (
+              <label key={value} className={`cursor-pointer rounded-lg border px-3 py-3 text-center text-sm focus-within:ring-2 focus-within:ring-cyan-400 ${purpose === value ? 'border-cyan-400 bg-cyan-400/10 text-white' : 'border-white/15 text-slate-300'}`}>
+                <input type="radio" name="investigation-purpose" value={value} checked={purpose === value} onChange={() => onPurposeChange(value)} className="sr-only" />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-slate-400">This changes the report guidance, not the image checks.</p>
+        </fieldset>
         <AnimatePresence mode="wait">
           {!preview ? (
             /* ── UPLOAD ZONE ── */

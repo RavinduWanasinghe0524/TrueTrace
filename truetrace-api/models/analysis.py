@@ -15,6 +15,11 @@ class DebugImages(BaseModel):
     noiseMap: str  # base64 data URI
 
 
+class ProvenanceResult(BaseModel):
+    status: Literal["verified", "invalid", "missing", "unavailable"]
+    message: str
+
+
 class AnalysisResult(BaseModel):
     """Response model - matches the frontend AnalysisResult TypeScript type."""
     results: list[DetectorResult]
@@ -25,6 +30,7 @@ class AnalysisResult(BaseModel):
     confidence: Optional[float] = None  # Reserved until calibrated on real images
     summary: str = ""
     debugImages: Optional[DebugImages] = None
+    provenance: Optional[ProvenanceResult] = None
 
 
 class AnalysisDocument(BaseModel):

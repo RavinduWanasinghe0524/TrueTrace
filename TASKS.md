@@ -28,11 +28,11 @@ In progress: cautious result wording, an inconclusive state, 16 passing regressi
 
 ## Phase 3 — Build the distinctive investigation report
 
-- [ ] Define one report structure: claim being checked, finding, supporting signal, alternative explanation, evidence image/region, and recommended next step.
-- [ ] Ask the user what they are checking: product photo, damage claim, receipt, or general image. Keep the image analysis shared; tailor explanation and next steps.
-- [ ] Show a small number of evidence cards in plain language. Let users inspect full detector details on demand.
-- [ ] Add Content Credentials (C2PA) verification as a separate provenance signal; explain that missing credentials do not prove manipulation.
-- [ ] Add a downloadable/shareable report only after deciding retention, access, expiration, and redaction rules.
+- [x] Define one report structure: claim being checked, finding, supporting signal, alternative explanation, evidence image/region, and recommended next step.
+- [x] Ask the user what they are checking: product photo, damage claim, receipt, or general image. Keep the image analysis shared; tailor explanation and next steps.
+- [x] Show a small number of evidence cards in plain language. Let users inspect full detector details on demand.
+- [x] Add Content Credentials (C2PA) verification as a separate provenance signal; explain that missing credentials do not prove manipulation.
+- [x] Add a downloadable report. It is generated in the browser after an explicit click, with no server-side report storage or share link. It omits the uploaded image, file name, raw metadata, and diagnostic views. Local file access and deletion are controlled by the person who downloads it; there is no server expiration because the server never holds the export.
 - [ ] Test reports with target users to see whether they understand uncertainty and know what to do next.
 
 ## Phase 4 — Redesign the UI

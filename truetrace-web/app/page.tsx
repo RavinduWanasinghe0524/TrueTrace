@@ -11,7 +11,7 @@ import LoadingScreen from '@/components/LoadingScreen';
 import HowItWorks from '@/components/HowItWorks';
 import FAQ from '@/components/FAQ';
 import Privacy from '@/components/Privacy';
-import { AnalysisResult } from '@/lib/types';
+import { AnalysisResult, InvestigationPurpose } from '@/lib/types';
 
 /* ── Aurora Background ── */
 function AuroraBackground() {
@@ -128,6 +128,7 @@ export default function Home() {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [purpose, setPurpose] = useState<InvestigationPurpose>('general');
 
   const handleAnalyze = async (file: File) => {
     setIsAnalyzing(true);
@@ -206,7 +207,7 @@ export default function Home() {
             <StatsBar />
 
             {/* File upload */}
-            <FileUpload onAnalyze={handleAnalyze} isAnalyzing={isAnalyzing} />
+            <FileUpload onAnalyze={handleAnalyze} isAnalyzing={isAnalyzing} purpose={purpose} onPurposeChange={setPurpose} />
 
             {/* Error state (shows below upload if error) */}
             {error && <ErrorCard error={error} onReset={handleReset} />}
@@ -221,7 +222,7 @@ export default function Home() {
         {/* ── Results view ── */}
         {analysisResult && !isAnalyzing && (
           <div id="results" className="pt-20">
-            <AnalysisResults result={analysisResult} />
+            <AnalysisResults result={analysisResult} purpose={purpose} />
 
             {/* Reset button */}
             <div className="relative z-10 pb-12 px-4">
