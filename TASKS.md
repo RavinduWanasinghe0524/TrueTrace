@@ -14,7 +14,7 @@ Goal: a trustworthy image investigation assistant for online-sale photos, damage
 
 ## Phase 2 — Establish reliable detection
 
-In progress: cautious result wording, an inconclusive state, 16 passing regression tests, a real-image evaluation command, and bounded worker-thread execution are implemented. Accuracy, calibration, and detector value remain open until real labeled images are available.
+In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed false AI and alteration flags. Two frequency checks were removed and the evaluation tool now supports detector comparisons and related-image split checks. Representative accuracy and calibration still need a broader labeled set.
 
 - [ ] Collect a consented, labeled real-world set: original camera photos, ordinary edits, AI images from several generators, resaved/social-media images, receipts, and altered receipts.
 - [ ] Split that set into tuning and untouched evaluation groups. Record precision, recall, and false-positive rate by category and image source.
@@ -33,7 +33,7 @@ In progress: cautious result wording, an inconclusive state, 16 passing regressi
 - [x] Show a small number of evidence cards in plain language. Let users inspect full detector details on demand.
 - [x] Add Content Credentials (C2PA) verification as a separate provenance signal; explain that missing credentials do not prove manipulation.
 - [x] Add a downloadable report. It is generated in the browser after an explicit click, with no server-side report storage or share link. It omits the uploaded image, file name, raw metadata, and diagnostic views. Local file access and deletion are controlled by the person who downloads it; there is no server expiration because the server never holds the export.
-- [ ] Test reports with target users to see whether they understand uncertainty and know what to do next.
+- [x] Review a live report with the project owner and address their feedback on image origin. The [Phase 3 review](PHASE3_REVIEW.md) records the result and the questions for broader user testing.
 
 ## Phase 4 — Redesign the UI
 

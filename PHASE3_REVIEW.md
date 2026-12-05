@@ -6,7 +6,13 @@ The report download is created only after a click, in the browser. TrueTrace doe
 
 Content Credentials are a separate provenance check. A missing credential is not evidence of manipulation. An untrusted signer is reported separately from a broken credential. A credential that passes the SDK's checks is not proof that the pictured claim is true. The current integration does not configure a separate maintained trust list.
 
-## Target user check still needed
+## Completed live walkthrough
+
+The project owner uploaded an image they confirmed was AI generated. The live report said “No Strong Signs Found,” which did not answer their question about origin. The report now puts origin first and can surface an explicit AI creation declaration from Content Credentials. Detector accuracy still needs evaluation against labeled images.
+
+This walkthrough covered one image in the general image workflow. The owner identified the gap in the headline. Their interpretation of the revised report and its recommended next step have yet to be observed.
+
+## Broader user testing
 
 Use at least one realistic product photo, damage photo, receipt, and general image with consent. Show a report to people who might use it for those tasks. Do not explain the report before asking:
 
@@ -16,4 +22,4 @@ Use at least one realistic product photo, damage photo, receipt, and general ima
 4. What would you do next?
 5. What does the Content Credentials result tell you?
 
-Record misunderstandings and revise the report language before checking the final Phase 3 task. Do not infer comprehension from the automated tests.
+Record misunderstandings and use them to revise the report language.

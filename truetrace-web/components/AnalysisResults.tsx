@@ -21,12 +21,19 @@ export default function AnalysisResults({ result, purpose }: { result: AnalysisR
   const flagged = result.results.filter((item) => item.result !== 'Pass' && item.score > 0 && !item.details.toLowerCase().includes('unavailable')).slice(0, 3);
   const evidence = flagged.length ? flagged : result.results.filter((item) => item.result === 'Pass').slice(0, 1);
   const provenance = result.provenance ?? { status: 'unavailable', message: 'Content Credentials were not checked for this report.' };
+  const aiDeclared = result.provenance?.declaresAiGeneration;
+  const origin = aiDeclared
+    ? provenance.status === 'untrusted'
+      ? 'AI generation declared by an untrusted signer'
+      : 'AI generation declared in Content Credentials'
+    : result.category === 'ai_generated' ? 'Possible AI signals' : 'Image origin undetermined';
 
   function downloadReport() {
     const lines = [
       'TrueTrace investigation report',
       `Claim: ${context.claim}`,
-      `Finding: ${result.verdict || 'Inconclusive'}. ${result.summary || ''}`,
+      `Image origin: ${origin}`,
+      `Image checks: ${result.verdict || 'Inconclusive'}. ${result.summary || ''}`,
       ...evidence.map((item) => `${item.detector}: ${item.result === 'Pass' ? 'No strong irregularity from this check.' : signals[item.detector]?.finding || 'A check returned a finding.'} Alternative: ${signals[item.detector]?.alternative || 'This signal may have another cause.'} Evidence region: whole image; this check does not locate a specific edit.`),
       `Content Credentials: ${provenance.message}`,
       `Next step: ${context.next}`,
@@ -44,9 +51,9 @@ export default function AnalysisResults({ result, purpose }: { result: AnalysisR
     <section className="relative z-10 mx-auto max-w-3xl space-y-6 px-4 py-10 text-slate-100" aria-labelledby="report-heading">
       <header className="rounded-2xl border border-white/15 bg-slate-950/75 p-6 sm:p-8">
         <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-cyan-300">Investigation report</p>
-        <h1 id="report-heading" className="text-2xl font-bold sm:text-3xl">{result.verdict || 'Inconclusive'}</h1>
+        <h1 id="report-heading" className="text-2xl font-bold sm:text-3xl">{origin}</h1>
         <p className="mt-4 text-sm text-slate-300"><strong className="text-white">Claim being checked:</strong> {context.claim}</p>
-        <p className="mt-3 leading-relaxed text-slate-200">{result.summary || 'The image checks did not establish a reliable conclusion.'}</p>
+        <p className="mt-3 leading-relaxed text-slate-200"><strong>Image checks: {result.verdict || 'Inconclusive'}.</strong> {result.summary || 'The image checks did not establish a reliable conclusion.'}</p>
         <p className="mt-4 text-sm text-amber-200">This finding is not a probability or proof of origin.</p>
       </header>
 
