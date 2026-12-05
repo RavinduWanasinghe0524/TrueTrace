@@ -1,6 +1,7 @@
 'use client';
 
-import { AnalysisResult, InvestigationPurpose } from '@/lib/types';
+import Image from 'next/image';
+import type { AnalysisResult, InvestigationPurpose } from '@/lib/types';
 
 const purposes: Record<InvestigationPurpose, { claim: string; next: string }> = {
   product: { claim: 'Does this product photo reliably show the item being offered?', next: 'Ask the seller for a new photo with an agreed detail. Compare it with the listing and keep the original files.' },
@@ -48,56 +49,59 @@ export default function AnalysisResults({ result, purpose }: { result: AnalysisR
   }
 
   return (
-    <section className="relative z-10 mx-auto max-w-3xl space-y-6 px-4 py-10 text-slate-100" aria-labelledby="report-heading">
-      <header className="rounded-2xl border border-white/15 bg-slate-950/75 p-6 sm:p-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-cyan-300">Investigation report</p>
-        <h1 id="report-heading" className="text-2xl font-bold sm:text-3xl">{origin}</h1>
-        <p className="mt-4 text-sm text-slate-300"><strong className="text-white">Claim being checked:</strong> {context.claim}</p>
-        <p className="mt-3 leading-relaxed text-slate-200"><strong>Image checks: {result.verdict || 'Inconclusive'}.</strong> {result.summary || 'The image checks did not establish a reliable conclusion.'}</p>
-        <p className="mt-4 text-sm text-amber-200">This finding is not a probability or proof of origin.</p>
+    <section className="report" aria-labelledby="report-heading">
+      <header className="report-summary">
+        <p className="eyebrow">Investigation report</p>
+        <h1 id="report-heading" tabIndex={-1}>{origin}</h1>
+        <p><strong>Claim being checked:</strong> {context.claim}</p>
+        <p><strong>Image checks: {result.verdict || 'Inconclusive'}.</strong> {result.summary || 'The image checks did not establish a reliable conclusion.'}</p>
       </header>
 
       <div>
-        <h2 className="mb-3 text-xl font-semibold">Evidence to review</h2>
-        {!evidence.length && <p className="rounded-xl border border-white/15 bg-slate-950/70 p-5 text-sm text-slate-300">The checks did not produce a usable supporting signal. Try an original image.</p>}
-        <div className="grid gap-3">
+        <h2>Evidence to review</h2>
+        <div className="evidence-grid">
+          {!evidence.length && <p className="report-card">The checks did not produce a usable supporting signal. Try an original image.</p>}
           {evidence.map((item) => {
             const visual = item.detector === 'ELA' ? result.debugImages?.ela : item.detector === 'Noise Variance' ? result.debugImages?.noiseMap : undefined;
             return (
-              <article key={item.detector} className="rounded-xl border border-white/15 bg-slate-950/70 p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300">{item.detector}</p>
-                <h3 className="mt-2 font-semibold">{item.result === 'Pass' ? 'No strong irregularity from this check' : signals[item.detector]?.finding || 'A signal needs review'}</h3>
-                <p className="mt-3 text-sm text-slate-300"><strong className="text-white">Alternative explanation:</strong> {signals[item.detector]?.alternative || 'The check is not conclusive on its own.'}</p>
-                <p className="mt-2 text-sm text-slate-300"><strong className="text-white">Evidence region:</strong> Whole image. This check does not identify a precise edit location.</p>
-                {visual && <figure className="mt-4 max-w-sm"><img src={visual} alt={`${item.detector} diagnostic view of the uploaded image`} className="w-full rounded-lg border border-white/15" /><figcaption className="mt-2 text-xs text-slate-400">Diagnostic view. Bright or uneven areas alone do not establish an edit.</figcaption></figure>}
+              <article key={item.detector} className="report-card">
+                <p className="eyebrow">{item.detector}</p>
+                <h3>{item.result === 'Pass' ? 'No strong irregularity from this check' : signals[item.detector]?.finding || 'A signal needs review'}</h3>
+                <p><strong>Alternative explanation:</strong> {signals[item.detector]?.alternative || 'The check is not conclusive on its own.'}</p>
+                <p className="report-note">The check covers the whole image and cannot pinpoint an edit.</p>
+                {visual && (
+                  <figure className="evidence-figure">
+                    <Image unoptimized src={visual} alt={`${item.detector} diagnostic view of the uploaded image`} width={368} height={240} />
+                    <figcaption className="report-note">Bright or uneven areas can occur during ordinary image processing.</figcaption>
+                  </figure>
+                )}
               </article>
             );
           })}
         </div>
       </div>
 
-      <section className="rounded-xl border border-white/15 bg-slate-950/70 p-5" aria-labelledby="provenance-heading">
-        <h2 id="provenance-heading" className="text-lg font-semibold">Content Credentials</h2>
-        <p className="mt-2 text-sm text-slate-300">{provenance.message}</p>
-        <p className="mt-2 text-xs text-slate-400">This provenance check is separate from the image checks. Missing credentials do not prove manipulation; valid credentials do not prove the pictured claim is true.</p>
+      <section className="report-section" aria-labelledby="provenance-heading">
+        <h2 id="provenance-heading">Content Credentials</h2>
+        <p>{provenance.message}</p>
+        <p className="report-note">Credentials can provide a record of the file’s history. Verify the pictured claim independently.</p>
       </section>
 
-      <section className="rounded-xl border border-cyan-400/25 bg-cyan-400/5 p-5" aria-labelledby="next-heading">
-        <h2 id="next-heading" className="text-lg font-semibold">Recommended next step</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-200">{context.next}</p>
+      <section className="report-section report-next" aria-labelledby="next-heading">
+        <h2 id="next-heading">Recommended next step</h2>
+        <p>{context.next}</p>
       </section>
 
-      <details className="rounded-xl border border-white/15 bg-slate-950/70 p-5">
-        <summary className="cursor-pointer font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">Full detector details</summary>
-        <p className="mt-3 text-xs text-slate-400">Detector scores are uncalibrated internal signals, not probabilities.</p>
-        <div className="mt-4 space-y-3">
-          {result.results.map((item) => <div key={item.detector} className="border-t border-white/10 pt-3 text-sm"><strong>{item.detector} · {item.result}</strong><p className="mt-1 whitespace-pre-wrap text-slate-300">{item.details}</p></div>)}
+      <details className="report-disclosure">
+        <summary>Full detector details</summary>
+        <div>
+          {result.results.map((item) => <div key={item.detector} className="detector-detail"><strong>{item.detector} · {item.result}</strong><p className="report-note">{item.details}</p></div>)}
         </div>
       </details>
 
-      <div>
-        <button type="button" onClick={downloadReport} className="rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400">Download redacted text report</button>
-        <p className="mt-2 text-xs text-slate-400">Created on your device. The download omits the image, file name, raw metadata, and diagnostic views. You control the downloaded copy.</p>
+      <div className="report-export">
+        <button type="button" onClick={downloadReport} className="button button-secondary">Download redacted text report</button>
+        <p className="report-note">Created on your device. The download omits the image, file name, raw metadata, and diagnostic views.</p>
       </div>
     </section>
   );

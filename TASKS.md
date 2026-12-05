@@ -37,11 +37,11 @@ In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed 
 
 ## Phase 4 — Redesign the UI
 
-- [ ] Replace neon gradients, glowing glass, particles, radar visuals, and decorative motion with a restrained editorial look: warm off-white background, dark ink text, one muted accent, strong type hierarchy, generous spacing.
-- [ ] Make the first screen a clear upload and purpose choice. State supported files, limits, privacy, and expected wait beside the action.
-- [ ] Make the result page read like an investigation: summary, evidence, uncertainty, next steps, then technical details. Avoid a giant percentage as the main verdict.
-- [ ] Use real icons and restrained illustrations instead of emoji and generic AI imagery. Keep animations only where they explain progress or a state change.
-- [ ] Check mobile layout, keyboard operation, visible focus, contrast, alt text, and reduced-motion behavior.
+- [x] Replace neon gradients, glowing glass, particles, radar visuals, and decorative motion in the live UI with a restrained editorial look.
+- [x] Open with an upload and purpose choice. Show supported files, limits, privacy, and expected wait beside the action.
+- [x] Present the investigation as a summary, evidence, uncertainty, next steps, and technical details.
+- [x] Use simple icons for navigation and upload, and show the user’s photo and diagnostic images where they provide context. Use plain status text during analysis.
+- [x] Check desktop and 375 px mobile layouts, keyboard selection and disclosure, focus after analysis and reset, text contrast, image alt text, and the reduced-motion rule.
 
 ## Phase 5 — Release checks and cleanup
 
