@@ -27,3 +27,4 @@ models/*.pt
 # Logs
 *.log
 logs/
+data/

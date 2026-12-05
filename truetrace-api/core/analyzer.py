@@ -18,6 +18,9 @@ WEIGHTS: dict[str, float] = {
     "AI Forensics":   0.30,
 }
 
+# shortcut: one image at a time per process limits peak memory; use a shared job queue for multi-process scaling.
+_analysis_slot = asyncio.Semaphore(1)
+
 
 def _bytes_to_data_uri(image_bytes: bytes) -> str:
     b64 = base64.b64encode(image_bytes).decode("utf-8")
@@ -115,14 +118,13 @@ async def analyze_image(image_bytes: bytes) -> tuple[AnalysisResult, str]:
     Runs all 4 forensic detectors in parallel, performs holistic diagnosis,
     and returns (AnalysisResult, verdict).
     """
-    metadata_result, (ela_result, ela_image), (noise_result, noise_map), ai_result = (
-        await asyncio.gather(
+    async with _analysis_slot:
+        metadata_result, (ela_result, ela_image), (noise_result, noise_map), ai_result = await asyncio.gather(
             asyncio.to_thread(analyze_metadata, image_bytes),
             asyncio.to_thread(analyze_ela, image_bytes),
             asyncio.to_thread(analyze_noise_variance, image_bytes),
             asyncio.to_thread(analyze_ai_forensics, image_bytes),
         )
-    )
 
     results: list[DetectorResult] = [
         metadata_result,

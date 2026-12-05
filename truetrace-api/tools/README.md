@@ -11,3 +11,7 @@ python -m tools.evaluate path/to/manifest.csv
 ```
 
 The command reads the untouched `eval` split and prints per-source precision, recall, false-positive rate on authentic images, and inconclusive counts. It does not save images or results. Do not tune thresholds using the `eval` split; create a new untouched split if you do.
+
+## Data still needed
+
+No real image set is currently in this project. A public AI-image benchmark alone cannot validate edited product photos or altered receipts. The [NIST OpenMFC set](https://mfc.nist.gov/) requires registration and a data license. The [DeepfakeJudge dataset](https://huggingface.co/datasets/MBZUAI/DeepfakeJudge-Dataset) is access restricted. The [TGIF dataset](https://github.com/IDLabMedia/tgif-dataset) covers image inpainting and has a stated CC BY-SA 4.0 license, but does not cover receipt alterations. Record source licenses and consent before adding data locally; do not commit raw images to this repository.
