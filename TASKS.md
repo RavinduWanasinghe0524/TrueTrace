@@ -14,7 +14,7 @@ Goal: a trustworthy image investigation assistant for online-sale photos, damage
 
 ## Phase 2 — Establish reliable detection
 
-In progress: cautious result wording, an inconclusive state, 16 passing regression tests, a real-image evaluation command, and bounded worker-thread execution are implemented. Accuracy, calibration, and detector value remain open until real labeled images are available.
+In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed false AI and alteration flags. Two frequency checks were removed and the evaluation tool now supports detector comparisons and related-image split checks. Representative accuracy and calibration still need a broader labeled set.
 
 - [ ] Collect a consented, labeled real-world set: original camera photos, ordinary edits, AI images from several generators, resaved/social-media images, receipts, and altered receipts.
 - [ ] Split that set into tuning and untouched evaluation groups. Record precision, recall, and false-positive rate by category and image source.

@@ -6,7 +6,6 @@ Detects:
   3. Double JPEG compression (re-saved / edited segments)
   4. Copy-Move cloning (duplicated stamps, numbers, or objects)
   5. PRNU & sensor noise inconsistency
-  6. FFT / spectral domain anomalies
 """
 import io
 import numpy as np
@@ -75,10 +74,8 @@ def _detect_document_tampering(image_bytes: bytes) -> tuple[float, str, bool]:
 def _detect_ai_generation(image_bytes: bytes) -> tuple[float, str]:
     """
     Detects generative AI signatures (Diffusion, Midjourney, DALL-E, GANs):
-      - High-frequency spectral rolloff
       - Ultra-uniform flat noise
       - Over-smoothed local textures with razor contours
-      - Periodic GAN grid spikes
     """
     try:
         pil = Image.open(io.BytesIO(image_bytes)).convert("RGB")
@@ -95,27 +92,12 @@ def _detect_ai_generation(image_bytes: bytes) -> tuple[float, str]:
         local_vars = [float(gray[y:y+block, x:x+block].var()) for y in range(0, h-block, block) for x in range(0, w-block, block)]
         flat_ratio = float((np.array(local_vars) < 10.0).sum() / len(local_vars)) if local_vars else 0.0
 
-        # 3. FFT Spectral Decay
-        fft = np.fft.fftshift(np.fft.fft2(gray))
-        mag = np.abs(fft)
-        cy, cx = h // 2, w // 2
-        Y, X = np.ogrid[:h, :w]
-        dist = np.sqrt((X - cx)**2 + (Y - cy)**2)
-
-        high_energy = float(mag[dist > (min(h, w) * 0.28)].mean())
-        mid_energy  = float(mag[(dist >= (min(h, w) * 0.08)) & (dist <= (min(h, w) * 0.28))].mean())
-        spec_ratio  = high_energy / (mid_energy + 1e-6)
-
-        # 4. Color Saturation
+        # 3. Color saturation
         hsv = cv2.cvtColor(arr.astype(np.uint8), cv2.COLOR_RGB2HSV)
         sat_mean = float(hsv[:, :, 1].mean())
 
         score = 0.0
         msgs = []
-
-        if spec_ratio < 0.22:
-            score = max(score, 90.0)
-            msgs.append(f"Low high-frequency energy (high/mid={spec_ratio:.3f}); smoothing can also cause this")
 
         if flat_ratio > 0.88 and noise_var < 3.2:
             score = max(score, 92.0)
@@ -125,19 +107,10 @@ def _detect_ai_generation(image_bytes: bytes) -> tuple[float, str]:
             score = max(score, 88.0)
             msgs.append(f"High saturation (sat={sat_mean:.0f}) with large smooth areas")
 
-        # 5. Check for periodic mid-frequency GAN grid peaks
-        mid_mask = (dist >= 12) & (dist <= 60)
-        if mid_mask.any():
-            ring_mag = mag[mid_mask]
-            peak_prom = float(ring_mag.max() / (float(np.median(ring_mag)) + 1e-6))
-            if peak_prom > 30.0 and score < 70.0:
-                score = max(score, 85.0)
-                msgs.append(f"Periodic frequency peaks (prominence={peak_prom:.1f})")
-
         if msgs:
             return min(100.0, score), f"Possible AI generation signals: {'; '.join(msgs)}"
 
-        return 5.0, f"No strong spectral or texture signal (spec={spec_ratio:.2f}, noise={noise_var:.1f})"
+        return 5.0, f"No strong texture signal (noise={noise_var:.1f})"
 
     except Exception as e:
         return 0.0, f"AI check skipped: {str(e)[:40]}"

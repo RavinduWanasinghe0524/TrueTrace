@@ -5,8 +5,9 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+from collections import Counter
 
-from core.analyzer import analyze_image
+from core.analyzer import WEIGHTS, analyze_image, determine_diagnosis
 
 LABELS = {"authentic", "manipulated_image", "document_tampered", "ai_generated"}
 
@@ -17,6 +18,7 @@ def load_manifest(path: Path) -> list[dict]:
     if not rows or not {"path", "label", "source", "split"} <= rows[0].keys():
         raise ValueError("Manifest needs path,label,source,split and at least one row")
     hashes: dict[str, str] = {}
+    groups: dict[str, str] = {}
     for row in rows:
         if row["label"] not in LABELS or row["split"] not in {"tune", "eval"} or not row["source"].strip():
             raise ValueError(f"Invalid label, split, or source: {row}")
@@ -26,6 +28,9 @@ def load_manifest(path: Path) -> list[dict]:
         if digest in hashes and hashes[digest] != row["split"]:
             raise ValueError(f"Same image appears in tune and eval: {image}")
         hashes[digest] = row["split"]
+        group = (row.get("group") or "").strip()
+        if group and groups.setdefault(group, row["split"]) != row["split"]:
+            raise ValueError(f"Related images appear in both splits: {group}")
         row["path"] = str(image)
     return rows
 
@@ -50,25 +55,42 @@ def metrics(rows: list[dict]) -> dict:
         report[name] = {
             "cases": len(group),
             "inconclusive": sum(r["predicted"] == "inconclusive" for r in group),
+            "verdict_counts": dict(Counter(r.get("verdict", r["predicted"]) for r in group)),
             "false_positive_rate_on_authentic": round(sum(r["predicted"] not in {"authentic", "inconclusive"} for r in authentic) / len(authentic), 3) if authentic else None,
             "by_label": by_label,
         }
     return report
 
 
-async def evaluate(path: Path) -> dict:
+async def evaluate(path: Path, split: str = "eval", ablate: bool = False) -> dict:
     rows = load_manifest(path)
-    selected = [row for row in rows if row["split"] == "eval"]
+    selected = [row for row in rows if row["split"] == split]
     if not selected:
-        raise ValueError("Manifest needs at least one untouched eval row")
+        raise ValueError(f"Manifest needs at least one {split} row")
+    variants = {detector: [] for detector in WEIGHTS} if ablate else {}
     for row in selected:
         result, _ = await analyze_image(Path(row["path"]).read_bytes())
         row["predicted"] = result.category
-    return metrics(selected)
+        row["verdict"] = result.verdict
+        for detector, cases in variants.items():
+            # Preserve failures and compare score contributions with fixed weights and thresholds.
+            signals = [
+                item.model_copy(update={"score": 0, "result": "Pass", "details": ""})
+                if item.detector == detector and "unavailable" not in item.details.lower() else item
+                for item in result.results
+            ]
+            _, verdict, _, category, _, _ = determine_diagnosis(signals)
+            cases.append({**row, "predicted": category, "verdict": verdict})
+    baseline = metrics(selected)
+    if not ablate:
+        return baseline
+    return {"baseline": baseline, "without_signal": {name: metrics(cases) for name, cases in variants.items()}}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
+    parser.add_argument("--split", choices=("tune", "eval"), default="eval")
+    parser.add_argument("--ablate", action="store_true", help="Compare baseline with each detector signal neutralized")
     args = parser.parse_args()
-    print(json.dumps(asyncio.run(evaluate(args.manifest)), indent=2))
+    print(json.dumps(asyncio.run(evaluate(args.manifest, args.split, args.ablate)), indent=2))
