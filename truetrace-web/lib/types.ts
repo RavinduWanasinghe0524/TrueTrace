@@ -16,6 +16,7 @@ export interface AnalysisResult {
   provenance?: {
     status: 'verified' | 'untrusted' | 'invalid' | 'missing' | 'unavailable';
     message: string;
+    declaresAiGeneration?: boolean;
   };
   debugImages?: {
     ela: string;

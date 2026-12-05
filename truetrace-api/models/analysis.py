@@ -18,6 +18,7 @@ class DebugImages(BaseModel):
 class ProvenanceResult(BaseModel):
     status: Literal["verified", "untrusted", "invalid", "missing", "unavailable"]
     message: str
+    declaresAiGeneration: bool = False
 
 
 class AnalysisResult(BaseModel):

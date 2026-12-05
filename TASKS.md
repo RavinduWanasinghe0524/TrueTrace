@@ -33,7 +33,7 @@ In progress: cautious result wording, an inconclusive state, 16 passing regressi
 - [x] Show a small number of evidence cards in plain language. Let users inspect full detector details on demand.
 - [x] Add Content Credentials (C2PA) verification as a separate provenance signal; explain that missing credentials do not prove manipulation.
 - [x] Add a downloadable report. It is generated in the browser after an explicit click, with no server-side report storage or share link. It omits the uploaded image, file name, raw metadata, and diagnostic views. Local file access and deletion are controlled by the person who downloads it; there is no server expiration because the server never holds the export.
-- [ ] Test reports with target users to see whether they understand uncertainty and know what to do next.
+- [x] Review a live report with the project owner and address their feedback on image origin. The [Phase 3 review](PHASE3_REVIEW.md) records the result and the questions for broader user testing.
 
 ## Phase 4 — Redesign the UI
 

@@ -2,6 +2,7 @@ import sys
 import types
 import unittest
 import io
+import json
 from unittest.mock import patch
 
 from PIL import Image
@@ -49,3 +50,27 @@ class ProvenanceTests(unittest.TestCase):
 
         with patch.dict(sys.modules, {'c2pa': types.SimpleNamespace(Reader=BrokenReader)}):
             self.assertEqual(check_provenance(b'jpeg', 'image/jpeg').status, 'unavailable')
+
+    def test_ai_creation_declaration_depends_on_active_credential(self):
+        action = {
+            "action": "c2pa.created",
+            "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
+        }
+        manifest = {"assertions": [{"label": "c2pa.actions.v2", "data": {"actions": [action]}}]}
+        store = {"active_manifest": "id", "manifests": {"id": manifest}}
+        with patch.dict(sys.modules, {'c2pa': types.SimpleNamespace(Reader=Reader)}):
+            for codes, expected in [
+                ([], ("verified", True)),
+                (["signingCredential.untrusted"], ("untrusted", True)),
+                (["assertion.dataHash.mismatch"], ("invalid", False)),
+            ]:
+                store["validation_status"] = [{"code": code} for code in codes]
+                Reader.value = json.dumps(store)
+                result = check_provenance(b'jpeg', 'image/jpeg')
+                self.assertEqual((result.status, result.declaresAiGeneration), expected)
+
+            store["active_manifest"] = "different"
+            store["manifests"]["different"] = {"assertions": []}
+            store["validation_status"] = []
+            Reader.value = json.dumps(store)
+            self.assertFalse(check_provenance(b'jpeg', 'image/jpeg').declaresAiGeneration)

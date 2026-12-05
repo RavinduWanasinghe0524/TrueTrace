@@ -63,7 +63,7 @@ async def analyze(request: Request, response: Response, image: UploadFile = File
     # 4. Check result cache (skip re-processing same image)
     file_hash, cached = await get_cached_result(image_bytes)
     if cached:
-        if "provenance" not in cached or cached["provenance"] is None:
+        if "declaresAiGeneration" not in (cached.get("provenance") or {}):
             cached["provenance"] = (await asyncio.to_thread(check_provenance, image_bytes, "image/jpeg" if content_type == "image/jpg" else content_type)).model_dump()
         response.headers["X-Cache"] = "HIT"
         logger.info("Returning cached analysis")
