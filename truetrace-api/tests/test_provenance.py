@@ -36,6 +36,7 @@ class ProvenanceTests(unittest.TestCase):
             for payload, expected in [
                 ('{}', 'missing'),
                 ('{"active_manifest":"id","validation_status":[{"code":"bad"}]}', 'invalid'),
+                ('{"active_manifest":"id","validation_status":[{"code":"signingCredential.untrusted"}]}', 'untrusted'),
                 ('{"active_manifest":"id","validation_status":[]}', 'verified'),
             ]:
                 Reader.value = payload
