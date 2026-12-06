@@ -70,6 +70,7 @@ def _ela_to_image_bytes(ela_arr: np.ndarray) -> bytes:
     amplified = ela_arr * 15
     amplified = np.clip(amplified, 0, 255).astype(np.uint8)
     ela_img = Image.fromarray(amplified)
+    ela_img.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
 
     # Enhance contrast further
     ela_img = ImageEnhance.Contrast(ela_img).enhance(2.0)

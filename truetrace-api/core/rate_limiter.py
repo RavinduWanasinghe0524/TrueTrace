@@ -26,7 +26,7 @@ def _ip_key(ip: str) -> str:
 
 
 def _cache_key(file_hash: str) -> str:
-    return f"truetrace:cache:v2:{file_hash}"
+    return f"truetrace:cache:v3:{file_hash}"
 
 
 async def check_rate_limit(request: Request) -> dict:

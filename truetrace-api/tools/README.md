@@ -1,6 +1,12 @@
 # Real-image evaluation
 
-The synthetic `tests/test_benchmark_1000.py` exercises code paths; it does not establish real-world accuracy. Use images you have permission to evaluate and keep them outside Git.
+## Local release checks
+
+From `truetrace-api`, use the Python 3.11 virtual environment. Build the frontend with `npm run build` first, then run `python -m tools.release_smoke`. It starts temporary loopback servers and checks successful uploads, cache replay, invalid files, the size limit, a detector failure, backend outage, and the privacy page. Cache and storage are simulated. No deployment credentials are needed.
+
+Run `python -m tools.measure_load --size 1536 --concurrency 1 2 4` to measure concurrent uncached uploads in the API process. This reports process peak memory and latency without a hosted proxy or external storage.
+
+The synthetic benchmark (`python -m tools.benchmark_1000`) exercises code paths. Measure real-world accuracy with labeled images you have permission to evaluate. Keep image files outside Git.
 
 Create a CSV manifest with `path,label,source,split` and an optional `group` column. Paths are relative to the manifest. Labels are `authentic`, `manipulated_image`, `document_tampered`, or `ai_generated`; splits are `tune` or `eval`. Use `source` for a meaningful origin such as `camera`, `social_media`, `scanner`, or a specific image generator. Assign related versions of one original image the same group and split. The evaluator rejects exact duplicates and declared groups across splits.
 

@@ -89,9 +89,12 @@ def _noise_map_to_image(noise_map: np.ndarray, original_size: tuple[int, int]) -
     # Apply colour map (JET = blue→green→red, red = high noise = suspicious)
     coloured = cv2.applyColorMap(nm, cv2.COLORMAP_JET)
 
-    # Resize to original dimensions for display
+    # Keep diagnostic images small enough to include in the report.
+    width, height = original_size
+    scale = min(1.0, 1024 / max(width, height))
+    display_size = (max(1, round(width * scale)), max(1, round(height * scale)))
     coloured_resized = cv2.resize(
-        coloured, (original_size[0], original_size[1]),
+        coloured, display_size,
         interpolation=cv2.INTER_NEAREST,
     )
     coloured_rgb = cv2.cvtColor(coloured_resized, cv2.COLOR_BGR2RGB)

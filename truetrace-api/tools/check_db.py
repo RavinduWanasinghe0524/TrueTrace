@@ -78,10 +78,11 @@ async def test():
         print(f"\nFAILED: {e}")
         print("\nTroubleshooting:")
         print("  1. Check password is correct in .env (no <db_password> placeholder)")
-        print("  2. Ensure 0.0.0.0/0 is Active in Atlas → Network Access")
+        print("  2. Check that Atlas allows connections from this machine's IP.")
         print("  3. Check Atlas → Database Access that user exists")
     finally:
         client.close()
 
 
-asyncio.run(test())
+if __name__ == "__main__":
+    asyncio.run(test())

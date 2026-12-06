@@ -82,6 +82,14 @@ img { max-width: 100%; }
 .stats-item { padding: .65rem; border: 1px solid var(--line); }
 .stats-value { display: block; font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .site-footer { border-top: 1px solid var(--line); min-height: 4rem; color: var(--muted); font-size: .8125rem; }
+.support-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; color: var(--accent); text-decoration: underline; }
+.site-faq { border-top: 1px solid var(--line); padding-block: 1.25rem; }
+.site-faq h2, .privacy-content h2 { font: 700 1.125rem/1.2 var(--serif); }
+.site-faq summary { min-height: 44px; padding-block: .6rem; font-weight: 650; }
+.site-faq details p { margin-bottom: .75rem; max-width: 64ch; color: var(--muted); }
+.privacy-content { max-width: 44rem; padding-block: 3rem; }
+.privacy-content h1 { font: 400 clamp(2rem, 6vw, 3.7rem)/1.05 var(--serif); margin-block: 1rem 1.5rem; }
+.privacy-content h2 { margin-block: 1.5rem .4rem; }
 
 .report-layout { max-width: 53rem; margin-inline: auto; padding-block: clamp(2rem, 6vw, 5rem); }
 .report-layout > .button { margin-top: 1.5rem; }

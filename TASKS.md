@@ -45,9 +45,12 @@ In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed 
 
 ## Phase 5 — Release checks and cleanup
 
-- [ ] Make `npm run lint` and the production build pass.
-- [ ] Make Python tests collect and pass in the documented virtual environment; separate manual database scripts and benchmarks from automated tests.
-- [ ] Run end-to-end cases for first upload, repeated upload, unsupported file, oversized file, backend outage, and detector failure.
-- [ ] Run a small concurrency and memory test at the expected launch traffic.
-- [ ] Update README, user guide, FAQ, privacy page, and deployment settings to match the shipped behavior.
-- [ ] Remove the unused TypeScript analyzer and document converter if the live path does not need them, then remove dependencies used only by those files.
+- [x] Make `npm run lint` and the production build pass.
+- [x] Discover and run the 20 Python tests in the documented virtual environment. Keep manual database scripts and benchmarks under `tools/`.
+- [x] Run local end-to-end checks for first upload, cached replay, unsupported file, oversized file, backend outage, and detector failure.
+- [x] Measure local concurrency and memory for 1, 2, and 4 parallel uploads. See the [local load results](truetrace-api/tools/load-results.md).
+- [x] Update the READMEs, user guide, FAQ, privacy page, and checked-in deployment settings.
+- [x] Remove the unused TypeScript analyzer, document converter, retired UI components, and their dependencies.
+- [ ] Upgrade the frontend framework to a patched stable release and rerun the production checks. npm could not complete the registry fetch during local verification.
+- [ ] Rotate the previously tracked MongoDB credential and update the deployed secret.
+- [ ] Verify staging behavior with hosted Redis and MongoDB, files near the supported limits, and the expected launch traffic. Finish Phase 2 calibration before release.
