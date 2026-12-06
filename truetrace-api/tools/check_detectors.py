@@ -1,7 +1,7 @@
 """
 Smoke test for all 4 forensic detectors.
 Creates a synthetic test image and runs each detector.
-Usage: .\venv\Scripts\python test_detectors.py
+Usage: python -m tools.check_detectors
 """
 import asyncio
 import io

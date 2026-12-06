@@ -7,8 +7,8 @@ Evaluates forensic detection performance across 4 critical categories:
   4. Authentic Images & Documents (250 cases) — Real sensor PRNU noise, natural spectra, scanned paper
 
 Usage:
-  python tests/test_benchmark_1000.py --cases 1000
-  python tests/test_benchmark_1000.py --cases 100   # Quick run
+  python -m tools.benchmark_1000 --cases 1000
+  python -m tools.benchmark_1000 --cases 100
 """
 import asyncio
 import io

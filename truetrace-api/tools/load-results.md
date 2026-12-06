@@ -9,3 +9,15 @@ Run on 2026-12-05 with `python -m tools.measure_load` on this Windows developmen
 | 4 | 3.26 s / 178.1 MB | 2.58 s / 115.8 MB |
 
 The one-at-a-time limit is per API process. Recheck on deployment hardware and with large photos before raising upload or worker limits.
+
+## Phase 5 local release load check
+
+The Windows API process handled 1, 2, and 4 simultaneous uncached uploads of a 1536 × 1536 synthetic JPEG (2,115,853 bytes). Storage was simulated. The run used the ASGI app directly and did not include the hosted frontend proxy.
+
+| Concurrent uploads | Batch time | Slowest request | Process peak working set |
+| --- | --- | --- | --- |
+| 1 | 3.16 s | 3.16 s | 335.8 MiB |
+| 2 | 5.21 s | 5.18 s | 349.0 MiB |
+| 4 | 9.67 s | 9.67 s | 390.5 MiB |
+
+The peak is cumulative within a single process. Treat four concurrent requests as a local test workload. Verify hosted memory and latency at the actual launch traffic, including representative large inputs near the accepted dimension and upload limits.

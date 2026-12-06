@@ -2,8 +2,7 @@
  * POST /api/analyze
  *
  * Proxies image uploads to the TrueTrace Python backend (FastAPI).
- * The Python backend runs real forensic detectors (ELA, Noise Variance,
- * Metadata, AI Forensics) using OpenCV, NumPy, and ONNX Runtime.
+ * The Python backend runs heuristic image checks and reads Content Credentials.
  *
  * Falls back to a helpful error message if the backend is unreachable.
  */
@@ -85,8 +84,17 @@ export async function POST(request: NextRequest) {
                 'X-TrueTrace-Client-IP': clientIp,
             } : undefined,
             signal: AbortSignal.timeout(60_000),
-            // No Content-Type header — let fetch set multipart boundary automatically
+        }).catch((error: unknown) => {
+            console.error('Analysis backend unavailable:', error);
+            return null;
         });
+
+        if (!backendResponse) {
+            return NextResponse.json(
+                { error: 'Analysis service is unavailable. Please try again shortly.' },
+                { status: 503 }
+            );
+        }
 
         if (!backendResponse.ok) {
             const errorText = await backendResponse.text();
@@ -118,13 +126,6 @@ export async function POST(request: NextRequest) {
 
     } catch (error: unknown) {
         console.error('Proxy error:', error);
-
-        if (error instanceof Error && (error.name === 'TimeoutError' || error.message.includes('ECONNREFUSED'))) {
-            return NextResponse.json(
-                { error: 'Analysis service is unavailable. Please try again shortly.' },
-                { status: 503 }
-            );
-        }
 
         return NextResponse.json({ error: 'Failed to analyze image' }, { status: 500 });
     }

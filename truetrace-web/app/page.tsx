@@ -31,8 +31,14 @@ export default function Home() {
       const data = new FormData();
       data.append('image', file);
       const response = await fetch('/api/analyze', { method: 'POST', body: data });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || 'Analysis failed. Please try again.');
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        const fallback = response.status === 413
+          ? 'The server rejected this upload as too large. Try a smaller image.'
+          : 'Analysis failed. Please try again.';
+        throw new Error(body?.error || fallback);
+      }
+      const body: AnalysisResult = await response.json();
       setReport({ result: body, purpose });
     } catch (err) {
       setError(err instanceof Error && !(err instanceof SyntaxError) && !(err instanceof TypeError)
@@ -56,7 +62,7 @@ export default function Home() {
           </a>
           <nav aria-label="Main navigation">
             <a href="#how-it-works">How it works</a>
-            <a href="#privacy">Privacy</a>
+            <a href="/privacy">Privacy</a>
           </nav>
         </div>
       </header>
@@ -93,8 +99,15 @@ export default function Home() {
           <section id="privacy" aria-labelledby="privacy-heading">
             <h2 id="privacy-heading">What we keep</h2>
             <p>The uploaded file is processed without saving it. A cached report may remain for up to 24 hours. Anonymous statistics expire after 30 days.</p>
+            <a href="/privacy" className="support-link">Read the privacy details</a>
           </section>
         </div>
+        <section className="site-faq" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">Common questions</h2>
+          <details><summary>Which files work best?</summary><p>Choose the highest quality JPEG or PNG you have. Screenshots and files saved through messaging or social apps can lose metadata or acquire compression artifacts.</p></details>
+          <details><summary>What does an uncertain result mean?</summary><p>The image checks can miss edits or flag ordinary processing. Ask for the original file and use an independent source to verify the claim.</p></details>
+          <details><summary>Can I share a report?</summary><p>Download the redacted text report and share that copy. It omits the uploaded image, file name, raw metadata, and diagnostic views.</p></details>
+        </section>
         {!report && (
           <details className="site-stats" onToggle={(event) => setShowStats(event.currentTarget.open)}>
             <summary>Recent analysis statistics</summary>
