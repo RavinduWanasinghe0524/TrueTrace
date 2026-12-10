@@ -4,11 +4,17 @@ actionable verdict classification, authenticity scoring, and forensics summary.
 """
 import asyncio
 import base64
+import logging
+from pathlib import Path
+from core.config import get_settings
 from models.analysis import AnalysisResult, DebugImages, DetectorResult
 from detectors.metadata import analyze_metadata
 from detectors.ela import analyze_ela
 from detectors.noise_variance import analyze_noise_variance
 from detectors.ai_forensics import analyze_ai_forensics
+from detectors.ai_origin import apply_ai_origin_signal, load_ai_origin_model
+
+logger = logging.getLogger(__name__)
 
 # Base detector weights for general manipulation
 WEIGHTS: dict[str, float] = {
@@ -113,11 +119,13 @@ def determine_diagnosis(
     return authenticity_score, verdict, is_ai_generated, category, confidence, summary
 
 
-async def analyze_image(image_bytes: bytes) -> tuple[AnalysisResult, str]:
+async def analyze_image(image_bytes: bytes, *, enable_ai_origin: bool = True) -> tuple[AnalysisResult, str]:
     """
     Runs all 4 forensic detectors in parallel, performs holistic diagnosis,
     and returns (AnalysisResult, verdict).
     """
+    model_path = get_settings().ai_origin_model_path.strip() if enable_ai_origin else ""
+    model_score = None
     async with _analysis_slot:
         metadata_result, (ela_result, ela_image), (noise_result, noise_map), ai_result = await asyncio.gather(
             asyncio.to_thread(analyze_metadata, image_bytes),
@@ -125,6 +133,12 @@ async def analyze_image(image_bytes: bytes) -> tuple[AnalysisResult, str]:
             asyncio.to_thread(analyze_noise_variance, image_bytes),
             asyncio.to_thread(analyze_ai_forensics, image_bytes),
         )
+        if model_path:
+            try:
+                model_score = await asyncio.to_thread(_score_ai_origin, Path(model_path), image_bytes)
+            except Exception as exc:
+                # ONNX Runtime also raises its own native exception types.
+                logger.warning("AI origin model could not complete: %s", exc)
 
     results: list[DetectorResult] = [
         metadata_result,
@@ -151,4 +165,12 @@ async def analyze_image(image_bytes: bytes) -> tuple[AnalysisResult, str]:
         ),
     )
 
-    return result_obj, verdict
+    if model_score is not None:
+        result_obj = apply_ai_origin_signal(result_obj, model_score)
+    elif model_path:
+        result_obj.aiOriginModelUnavailable = True
+    return result_obj, result_obj.verdict
+
+
+def _score_ai_origin(path: Path, image_bytes: bytes) -> float:
+    return load_ai_origin_model(path).score(image_bytes)

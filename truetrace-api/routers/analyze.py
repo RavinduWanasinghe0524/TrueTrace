@@ -82,7 +82,8 @@ async def analyze(request: Request, response: Response, image: UploadFile = File
 
     # 6. Cache the result
     result_dict = result.model_dump()
-    await cache_result(file_hash, result_dict)
+    if not result.aiOriginModelUnavailable:
+        await cache_result(file_hash, result_dict)
 
     # 7. Persist to MongoDB
     try:
