@@ -22,3 +22,7 @@ On December 11, 2026, the unchanged image classifier was evaluated on rows 0–5
 | AI generated (6 images) | 0 | 5 | 1 |
 
 AI recall in this slice was 0 of 6. Neutralizing any single detector still produced zero AI signals. Neutralizing ELA reduced alteration warnings from five to four. The slice has no camera-image controls and cannot estimate an AI false positive rate. The evaluation covers one source of illustrated characters and excludes Content Credentials. It cannot establish accuracy on photographs, receipts, or other generators.
+
+## Local ONNX comparison
+
+The [Slop Detect ViT-S model card](https://huggingface.co/Loke-60000/slop-detect-vit-s-onnx) documents the pinned INT8 model and its 0.65 threshold. On the six generated illustrations above and the six files from the photo pilot, adding this signal changed AI flags from **0/6 to 6/6** on generated images. AI flags stayed at **0/6** on the comparison files (two published photos, two resaves, two copy-move edits). The six comparison files still received alteration warnings. The dataset is too small to estimate deployment accuracy, and overlap with the model's training data is unknown.

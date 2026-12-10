@@ -15,6 +15,7 @@ const signals: Record<string, { finding: string; alternative: string }> = {
   ELA: { finding: 'Compression differences appear across the image.', alternative: 'Repeated saving, texture, and ordinary processing can produce similar differences.' },
   'Noise Variance': { finding: 'Image noise varies across the frame.', alternative: 'Lighting, texture, denoising, and camera processing also change noise.' },
   'AI Forensics': { finding: 'Image statistics show an unusual pattern.', alternative: 'Compression, resizing, and other processing can create similar patterns.' },
+  'AI Origin Model': { finding: 'The local model found patterns associated with generated images.', alternative: 'Real images can trigger this model, especially after heavy processing.' },
 };
 
 export default function AnalysisResults({ result, purpose }: { result: AnalysisResult; purpose: InvestigationPurpose }) {
@@ -37,6 +38,7 @@ export default function AnalysisResults({ result, purpose }: { result: AnalysisR
       `Image checks: ${result.verdict || 'Inconclusive'}. ${result.summary || ''}`,
       ...evidence.map((item) => `${item.detector}: ${item.result === 'Pass' ? 'No strong irregularity from this check.' : signals[item.detector]?.finding || 'A check returned a finding.'} Alternative: ${signals[item.detector]?.alternative || 'This signal may have another cause.'} Evidence region: whole image; this check does not locate a specific edit.`),
       `Content Credentials: ${provenance.message}`,
+      ...(result.aiOriginModelUnavailable ? ['The optional AI origin model could not complete its check.'] : []),
       `Next step: ${context.next}`,
       'These checks are uncalibrated and cannot prove an image is authentic or manipulated.',
     ];
@@ -55,6 +57,7 @@ export default function AnalysisResults({ result, purpose }: { result: AnalysisR
         <h1 id="report-heading" tabIndex={-1}>{origin}</h1>
         <p><strong>Claim being checked:</strong> {context.claim}</p>
         <p><strong>Image checks: {result.verdict || 'Inconclusive'}.</strong> {result.summary || 'The image checks did not establish a reliable conclusion.'}</p>
+        {result.aiOriginModelUnavailable && <p className="report-note">The optional AI origin model could not complete its check.</p>}
       </header>
 
       <div>

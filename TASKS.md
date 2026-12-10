@@ -22,6 +22,7 @@ In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed 
 - [ ] Calibrate findings against the untouched real-image evaluation set.
 - [ ] Verify which detectors add value on the real set; remove or revise checks that mainly respond to compression, scanning, or resizing.
 - [x] Add focused tests for diagnosis thresholds, detector failures, and the inconclusive API response shape.
+- [x] Add an opt-in local AI origin model and compare it against the prior detector on the [small photo and illustration pilot](truetrace-api/tools/phase2-pilot.md).
 - [x] Run upload and cache tests in a working async environment and add an ASGI response check.
 - [x] Move CPU-heavy detector work off the async event loop.
 - [x] Measure local latency and memory with 1, 2, and 4 concurrent uploads; keep production measurement for Phase 5.
@@ -46,7 +47,7 @@ In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed 
 ## Phase 5 — Release checks and cleanup
 
 - [x] Make `npm run lint` and the production build pass.
-- [x] Discover and run the 20 Python tests in the documented virtual environment. Keep manual database scripts and benchmarks under `tools/`.
+- [x] Discover and run the Python tests in the documented virtual environment. Keep manual database scripts and benchmarks under `tools/`.
 - [x] Run local end-to-end checks for first upload, cached replay, unsupported file, oversized file, backend outage, and detector failure.
 - [x] Verify a valid 9.70 MiB PNG passes through both local services and returns bounded diagnostic images. Test hosted ingress separately.
 - [x] Measure local concurrency and memory for 1, 2, and 4 parallel uploads. See the [local load results](truetrace-api/tools/load-results.md).

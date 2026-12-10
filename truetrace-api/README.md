@@ -20,6 +20,16 @@ On macOS or Linux, use `python3.11 -m venv venv` and `./venv/bin/python` in the 
 | `POST /api/analyze` | Analyze multipart field `image` |
 | `GET /api/stats` | Anonymous counts from the last 30 days |
 
+## Optional local AI origin model
+
+The [pinned ONNX model](https://huggingface.co/Loke-60000/slop-detect-vit-s-onnx/resolve/3bed6a1/model.onnx) runs on the API server. Save it as `models/ai-origin/slop-detect-vit-s.onnx`. From `truetrace-api`, set the path before starting Uvicorn:
+
+```powershell
+$env:AI_ORIGIN_MODEL_PATH = 'models/ai-origin/slop-detect-vit-s.onnx'
+```
+
+The API checks the model's SHA-256 before loading it. Reports use the label “Possible AI Signals” when the model crosses its published threshold. Leave the production setting empty until representative evaluation, model licensing review, and hosted memory checks are complete. See the [pilot results](tools/phase2-pilot.md).
+
 ## Checks
 
 ```powershell
