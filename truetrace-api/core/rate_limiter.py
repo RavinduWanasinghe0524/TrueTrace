@@ -26,7 +26,8 @@ def _ip_key(ip: str) -> str:
 
 
 def _cache_key(file_hash: str) -> str:
-    return f"truetrace:cache:v3:{file_hash}"
+    version = "v4-ai-origin" if get_settings().ai_origin_model_path.strip() else "v3"
+    return f"truetrace:cache:{version}:{file_hash}"
 
 
 async def check_rate_limit(request: Request) -> dict:

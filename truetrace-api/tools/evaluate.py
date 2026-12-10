@@ -8,6 +8,7 @@ from pathlib import Path
 from collections import Counter
 
 from core.analyzer import WEIGHTS, analyze_image, determine_diagnosis
+from detectors.ai_origin import AiOriginModel, apply_ai_origin_signal
 
 LABELS = {"authentic", "manipulated_image", "document_tampered", "ai_generated"}
 
@@ -62,16 +63,24 @@ def metrics(rows: list[dict]) -> dict:
     return report
 
 
-async def evaluate(path: Path, split: str = "eval", ablate: bool = False) -> dict:
+async def evaluate(
+    path: Path, split: str = "eval", ablate: bool = False, model_path: Path | None = None,
+) -> dict:
     rows = load_manifest(path)
     selected = [row for row in rows if row["split"] == split]
     if not selected:
         raise ValueError(f"Manifest needs at least one {split} row")
     variants = {detector: [] for detector in WEIGHTS} if ablate else {}
+    model = AiOriginModel(model_path) if model_path else None
+    with_model = []
     for row in selected:
-        result, _ = await analyze_image(Path(row["path"]).read_bytes())
+        image_bytes = Path(row["path"]).read_bytes()
+        result, _ = await analyze_image(image_bytes, enable_ai_origin=False)
         row["predicted"] = result.category
         row["verdict"] = result.verdict
+        if model:
+            candidate = apply_ai_origin_signal(result, model.score(image_bytes))
+            with_model.append({**row, "predicted": candidate.category, "verdict": candidate.verdict})
         for detector, cases in variants.items():
             # Preserve failures and compare score contributions with fixed weights and thresholds.
             signals = [
@@ -82,9 +91,14 @@ async def evaluate(path: Path, split: str = "eval", ablate: bool = False) -> dic
             _, verdict, _, category, _, _ = determine_diagnosis(signals)
             cases.append({**row, "predicted": category, "verdict": verdict})
     baseline = metrics(selected)
-    if not ablate:
+    if not ablate and not model:
         return baseline
-    return {"baseline": baseline, "without_signal": {name: metrics(cases) for name, cases in variants.items()}}
+    report = {"baseline": baseline}
+    if ablate:
+        report["without_signal"] = {name: metrics(cases) for name, cases in variants.items()}
+    if model:
+        report["with_ai_origin_model"] = metrics(with_model)
+    return report
 
 
 if __name__ == "__main__":
@@ -92,5 +106,6 @@ if __name__ == "__main__":
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--split", choices=("tune", "eval"), default="eval")
     parser.add_argument("--ablate", action="store_true", help="Compare baseline with each detector signal neutralized")
+    parser.add_argument("--ai-origin-model", type=Path, help="Compare a pinned ONNX AI-origin model with the baseline")
     args = parser.parse_args()
-    print(json.dumps(asyncio.run(evaluate(args.manifest, args.split, args.ablate)), indent=2))
+    print(json.dumps(asyncio.run(evaluate(args.manifest, args.split, args.ablate, args.ai_origin_model)), indent=2))

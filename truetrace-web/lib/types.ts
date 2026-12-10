@@ -6,6 +6,7 @@ export interface DetectorResult {
 }
 
 export interface AnalysisResult {
+    aiOriginModelUnavailable?: boolean;
   results: DetectorResult[];
   finalScore: number;
   verdict?: string;

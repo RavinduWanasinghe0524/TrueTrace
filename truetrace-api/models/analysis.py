@@ -32,6 +32,7 @@ class AnalysisResult(BaseModel):
     summary: str = ""
     debugImages: Optional[DebugImages] = None
     provenance: Optional[ProvenanceResult] = None
+    aiOriginModelUnavailable: bool = False
 
 
 class AnalysisDocument(BaseModel):

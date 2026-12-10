@@ -23,6 +23,7 @@ Thumbs.db
 
 # Models
 models/*.onnx
+models/**/*.onnx
 models/*.pt
 
 # Logs

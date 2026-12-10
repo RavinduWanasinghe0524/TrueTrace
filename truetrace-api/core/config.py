@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     # App
     app_env: str = "development"
     app_version: str = "1.0.0"
+    ai_origin_model_path: str = ""
 
     @property
     def origins_list(self) -> list[str]:

@@ -23,4 +23,6 @@ The default command reads the untouched `eval` split and prints per-source preci
 
 ## Data still needed
 
+To compare the existing detector with the local AI origin model at its published 0.65 threshold, add `--ai-origin-model models/ai-origin/slop-detect-vit-s.onnx`. The baseline is independent of the server's model setting.
+
 No real image set is currently in this project. A public AI-image benchmark alone cannot validate edited product photos or altered receipts. The [NIST OpenMFC set](https://mfc.nist.gov/) requires registration and a data license. The [DeepfakeJudge dataset](https://huggingface.co/datasets/MBZUAI/DeepfakeJudge-Dataset) is access restricted. The [TGIF dataset](https://github.com/IDLabMedia/tgif-dataset) covers image inpainting and has a stated CC BY-SA 4.0 license, but does not cover receipt alterations. Record source licenses and consent before adding data locally; do not commit raw images to this repository.

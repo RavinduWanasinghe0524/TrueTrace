@@ -21,3 +21,15 @@ The Windows API process handled 1, 2, and 4 simultaneous uncached uploads of a 1
 | 4 | 9.67 s | 9.67 s | 390.5 MiB |
 
 The peak is cumulative within a single process. Treat four concurrent requests as a local test workload. Verify hosted memory and latency at the actual launch traffic, including representative large inputs near the accepted dimension and upload limits.
+
+## AI origin model enabled
+
+The same 1536 × 1536 synthetic JPEG workload also passed with the local ONNX model enabled and storage simulated.
+
+| Concurrent uploads | Batch time | Slowest request | Process peak working set |
+| --- | --- | --- | --- |
+| 1 | 3.15 s | 3.15 s | 344.3 MiB |
+| 2 | 5.16 s | 5.14 s | 471.9 MiB |
+| 4 | 10.63 s | 10.60 s | 505.2 MiB |
+
+The 9.70 MiB full upload smoke case also passed locally with the model enabled. The reported peak comes from the concurrent JPEG test. Check memory headroom on staging with larger inputs before enabling the model for hosted traffic.
