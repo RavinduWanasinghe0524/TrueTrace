@@ -2,13 +2,17 @@ services:
   - type: web
     name: truetrace-api
     runtime: python
+    rootDir: truetrace-api
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
       - key: MONGODB_URI
         sync: false
       - key: UPSTASH_REDIS_URL
+        sync: false
+      - key: PROXY_SECRET
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false

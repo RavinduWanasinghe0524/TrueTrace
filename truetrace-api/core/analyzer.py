@@ -18,6 +18,9 @@ WEIGHTS: dict[str, float] = {
     "AI Forensics":   0.30,
 }
 
+# shortcut: one image at a time per process limits peak memory; use a shared job queue for multi-process scaling.
+_analysis_slot = asyncio.Semaphore(1)
+
 
 def _bytes_to_data_uri(image_bytes: bytes) -> str:
     b64 = base64.b64encode(image_bytes).decode("utf-8")
@@ -26,13 +29,12 @@ def _bytes_to_data_uri(image_bytes: bytes) -> str:
 
 def determine_diagnosis(
     results: list[DetectorResult]
-) -> tuple[float, str, bool, str, float, str]:
+) -> tuple[float, str, bool, str, float | None, str]:
     """
     Evaluates detector results and returns:
       (authenticity_score, verdict, is_ai_generated, category, confidence, summary)
     """
     result_map = {r.detector: r for r in results}
-    meta_res   = result_map.get("Metadata")
     ela_res    = result_map.get("ELA")
     noise_res  = result_map.get("Noise Variance")
     ai_res     = result_map.get("AI Forensics")
@@ -40,23 +42,22 @@ def determine_diagnosis(
     ai_score    = ai_res.score if ai_res else 0.0
     ela_score   = ela_res.score if ela_res else 0.0
     noise_score = noise_res.score if noise_res else 0.0
-    meta_score  = meta_res.score if meta_res else 0.0
-
     ai_details = ai_res.details if ai_res else ""
+
+    if len(results) != 4 or set(result_map) != set(WEIGHTS) or any("unavailable" in r.details.lower() for r in results):
+        return 50.0, "Inconclusive", False, "inconclusive", None, "One or more checks could not complete. Try another image."
 
     # 1. Document Tampering Detection
     is_doc_tampered = (
-        ("Document tampering" in ai_details and ai_score >= 45.0)
+        ("Possible document alteration" in ai_details and ai_score >= 45.0)
         or (ela_score >= 60.0 and "[Document]" in ai_details)
     )
 
     # 2. AI-Generated Image Detection
     is_ai_detected = (
         not is_doc_tampered
-        and (
-            ("AI-Generated" in ai_details and ai_score >= 65.0)
-            or (ai_score >= 78.0 and "AI generation detected" in ai_details)
-        )
+        and "Possible AI generation" in ai_details
+        and ai_score >= 65.0
     )
 
     # 3. Manipulation / Splicing Detection
@@ -64,51 +65,50 @@ def determine_diagnosis(
         r.score * WEIGHTS.get(r.detector, 0.25) for r in results
     )
     fail_count = sum(1 for r in results if r.result == "Fail")
-    pass_count = sum(1 for r in results if r.result == "Pass")
 
     # Classification & Verdict
     if is_ai_detected:
-        is_ai_generated = True
-        verdict = "AI Generated"
+        is_ai_generated = False
+        verdict = "Possible AI Signals"
         category = "ai_generated"
-        # Authenticity of AI image is explicitly low
+        # Legacy score remains for API compatibility; it is not a probability.
         authenticity_score = max(5.0, round(100.0 - max(ai_score, 80.0), 1))
-        confidence = min(98.0, round(55.0 + (ai_score * 0.44), 1))
-        summary = "Image exhibits synthetic signatures typical of generative AI models (unnatural spectral rolloff, uniform sensor noise, or smoothed micro-textures)."
+        confidence = None
+        summary = "Some image patterns resemble synthetic images. Compression and processing can produce similar patterns; this is not proof of AI generation."
 
     elif is_doc_tampered:
         is_ai_generated = False
-        verdict = "Tampered Document"
+        verdict = "Possible Document Alteration"
         category = "document_tampered"
         max_doc_penalty = max(ai_score, ela_score, noise_score)
         authenticity_score = max(5.0, round(100.0 - max(max_doc_penalty, 72.0), 1))
-        confidence = min(97.0, round(60.0 + (max_doc_penalty * 0.36), 1))
-        summary = "Document indicates localized tampering (altered dates/numbers, pasted digital font with zero scanner noise, or whiteout patches)."
+        confidence = None
+        summary = "The document has patterns that may indicate an alteration. Review the original file before drawing a conclusion."
 
     elif ela_score >= 45.0 or noise_score >= 45.0 or ai_score >= 50.0 or fail_count >= 2:
         is_ai_generated = False
-        verdict = "Clear Signs of Manipulation"
+        verdict = "Possible Image Alteration"
         category = "manipulated_image"
         max_manip = max(ela_score, noise_score, ai_score, manipulation_score)
         authenticity_score = max(5.0, round(100.0 - max_manip, 1))
-        confidence = min(95.0, round(55.0 + (max_manip * 0.4), 1))
-        summary = "Multiple forensic indicators detect digital splicing, copy-move duplication, or inconsistent compression error levels."
+        confidence = None
+        summary = "One or more image checks found an irregularity. Ordinary editing, compression, or sharing can also cause this."
 
     elif manipulation_score >= 30.0 or fail_count >= 1:
         is_ai_generated = False
         verdict = "Possibly Edited"
         category = "manipulated_image"
         authenticity_score = round(100.0 - manipulation_score, 1)
-        confidence = round(65.0 + (manipulation_score * 0.2), 1)
+        confidence = None
         summary = "Moderate forensic inconsistencies detected (re-compression or minor adjustments); conclusive tampering cannot be guaranteed."
 
     else:
         is_ai_generated = False
-        verdict = "Likely Authentic"
-        category = "authentic"
+        verdict = "No Strong Signs Found"
+        category = "inconclusive"
         authenticity_score = min(99.0, max(75.0, round(100.0 - manipulation_score, 1)))
-        confidence = min(97.0, round(60.0 + (authenticity_score * 0.38), 1))
-        summary = "No significant manipulation or synthetic patterns found. Image retains natural sensor noise, camera metadata, and consistent compression."
+        confidence = None
+        summary = "These checks found no strong irregularity. That does not verify the image's origin or prove it has not been edited."
 
     return authenticity_score, verdict, is_ai_generated, category, confidence, summary
 
@@ -118,14 +118,13 @@ async def analyze_image(image_bytes: bytes) -> tuple[AnalysisResult, str]:
     Runs all 4 forensic detectors in parallel, performs holistic diagnosis,
     and returns (AnalysisResult, verdict).
     """
-    metadata_result, (ela_result, ela_image), (noise_result, noise_map), ai_result = (
-        await asyncio.gather(
-            analyze_metadata(image_bytes),
-            analyze_ela(image_bytes),
-            analyze_noise_variance(image_bytes),
-            analyze_ai_forensics(image_bytes),
+    async with _analysis_slot:
+        metadata_result, (ela_result, ela_image), (noise_result, noise_map), ai_result = await asyncio.gather(
+            asyncio.to_thread(analyze_metadata, image_bytes),
+            asyncio.to_thread(analyze_ela, image_bytes),
+            asyncio.to_thread(analyze_noise_variance, image_bytes),
+            asyncio.to_thread(analyze_ai_forensics, image_bytes),
         )
-    )
 
     results: list[DetectorResult] = [
         metadata_result,
@@ -146,7 +145,7 @@ async def analyze_image(image_bytes: bytes) -> tuple[AnalysisResult, str]:
         category=category,
         confidence=confidence,
         summary=summary,
-        debugImages=DebugImages(
+        debugImages=None if verdict == "Inconclusive" else DebugImages(
             ela=_bytes_to_data_uri(ela_image),
             noiseMap=_bytes_to_data_uri(noise_map),
         ),

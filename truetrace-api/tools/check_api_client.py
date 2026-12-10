@@ -1,8 +1,6 @@
 import urllib.request
 import json
-import sys
-sys.path.insert(0, ".")
-from tests.test_benchmark_1000 import make_ai_generated_image, make_tampered_document
+from tools.benchmark_1000 import make_ai_generated_image, make_tampered_document
 
 def test_api(name, img_bytes):
     boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
@@ -21,9 +19,10 @@ def test_api(name, img_bytes):
         print("  Verdict       :", res.get("verdict"))
         print("  Is AI Gen     :", res.get("isAiGenerated"))
         print("  Category      :", res.get("category"))
-        print("  Authenticity  :", res.get("finalScore"))
+        print("  Legacy signal :", res.get("finalScore"))
         print("  Summary       :", res.get("summary"))
         print()
 
-test_api("ai_sample.jpg", make_ai_generated_image(1000))
-test_api("doc_sample.jpg", make_tampered_document(2000))
+if __name__ == "__main__":
+    test_api("ai_sample.jpg", make_ai_generated_image(1000))
+    test_api("doc_sample.jpg", make_tampered_document(2000))

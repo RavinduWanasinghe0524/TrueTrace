@@ -1,7 +1,7 @@
 """
 Smoke test for all 4 forensic detectors.
 Creates a synthetic test image and runs each detector.
-Usage: .\venv\Scripts\python test_detectors.py
+Usage: python -m tools.check_detectors
 """
 import asyncio
 import io
@@ -46,9 +46,7 @@ async def main():
 
     print(f"Overall Verdict     : {verdict}")
     print(f"Category            : {result.category}")
-    print(f"Is AI Generated     : {result.isAiGenerated}")
-    print(f"Authenticity Score  : {result.finalScore}%")
-    print(f"Confidence          : {result.confidence}%")
+    print(f"Heuristic score     : {result.finalScore} (uncalibrated)")
     print(f"Summary             : {result.summary}")
     print("-" * 60)
 

@@ -2,14 +2,14 @@
  * GET /api/stats
  * Proxies to the Python backend live statistics endpoint.
  */
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://localhost:8000';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
     try {
         const res = await fetch(`${PYTHON_API_URL}/api/stats`, {
             next: { revalidate: 60 }, // cache for 60 seconds
@@ -24,12 +24,6 @@ export async function GET(request: NextRequest) {
 
     } catch (error) {
         console.error('Stats proxy error:', error);
-        // Return zeros so the UI still renders
-        return NextResponse.json({
-            totalAnalyses: 0,
-            avgAuthenticityScore: 0,
-            manipulatedCount: 0,
-            authenticCount: 0,
-        });
+        return NextResponse.json({ error: 'Statistics are temporarily unavailable.' }, { status: 503 });
     }
 }

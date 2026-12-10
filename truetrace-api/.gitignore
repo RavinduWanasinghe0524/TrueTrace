@@ -11,6 +11,7 @@ build/
 # Environment
 .env
 .env.local
+.env.txt
 
 # IDE
 .vscode/
@@ -27,3 +28,4 @@ models/*.pt
 # Logs
 *.log
 logs/
+data/
