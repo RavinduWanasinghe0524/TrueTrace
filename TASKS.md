@@ -52,6 +52,6 @@ In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed 
 - [x] Measure local concurrency and memory for 1, 2, and 4 parallel uploads. See the [local load results](truetrace-api/tools/load-results.md).
 - [x] Update the READMEs, user guide, FAQ, privacy page, and checked-in deployment settings.
 - [x] Remove the unused TypeScript analyzer, document converter, retired UI components, and their dependencies.
-- [ ] Upgrade the frontend framework to a patched stable release and rerun the production checks. The unused image optimizer is disabled. npm still times out fetching the update.
+- [x] Upgrade to Next.js 16.5.1 and React 19.3.1. Lint, the production build, and the local upload smoke suite passed after the upgrade.
 - [ ] Rotate the previously tracked MongoDB credential and update the deployed secret.
 - [ ] Verify staging behavior with hosted Redis and MongoDB, files near the supported limits, and the expected launch traffic. Finish Phase 2 calibration before release.
