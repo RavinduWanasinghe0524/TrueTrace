@@ -48,9 +48,10 @@ In progress: the [two-photo pilot](truetrace-api/tools/phase2-pilot.md) exposed 
 - [x] Make `npm run lint` and the production build pass.
 - [x] Discover and run the 20 Python tests in the documented virtual environment. Keep manual database scripts and benchmarks under `tools/`.
 - [x] Run local end-to-end checks for first upload, cached replay, unsupported file, oversized file, backend outage, and detector failure.
+- [x] Verify a valid 9.70 MiB PNG passes through both local services and returns bounded diagnostic images. Test hosted ingress separately.
 - [x] Measure local concurrency and memory for 1, 2, and 4 parallel uploads. See the [local load results](truetrace-api/tools/load-results.md).
 - [x] Update the READMEs, user guide, FAQ, privacy page, and checked-in deployment settings.
 - [x] Remove the unused TypeScript analyzer, document converter, retired UI components, and their dependencies.
-- [ ] Upgrade the frontend framework to a patched stable release and rerun the production checks. npm could not complete the registry fetch during local verification.
+- [ ] Upgrade the frontend framework to a patched stable release and rerun the production checks. The unused image optimizer is disabled. npm still times out fetching the update.
 - [ ] Rotate the previously tracked MongoDB credential and update the deployed secret.
 - [ ] Verify staging behavior with hosted Redis and MongoDB, files near the supported limits, and the expected launch traffic. Finish Phase 2 calibration before release.

@@ -4,6 +4,8 @@
 
 From `truetrace-api`, use the Python 3.11 virtual environment. Build the frontend with `npm run build` first, then run `python -m tools.release_smoke`. It starts temporary loopback servers and checks successful uploads, cache replay, invalid files, the size limit, a detector failure, backend outage, and the privacy page. Cache and storage are simulated. No deployment credentials are needed.
 
+Add `--near-limit` to submit a valid PNG close to 10 MiB through both local services and check that the returned diagnostic maps stay within 1024 pixels. Repeat the upload in staging to verify the hosting provider accepts it.
+
 Run `python -m tools.measure_load --size 1536 --concurrency 1 2 4` to measure concurrent uncached uploads in the API process. This reports process peak memory and latency without a hosted proxy or external storage.
 
 The synthetic benchmark (`python -m tools.benchmark_1000`) exercises code paths. Measure real-world accuracy with labeled images you have permission to evaluate. Keep image files outside Git.
