@@ -1,5 +1,6 @@
 """Exercise the built Next.js proxy and FastAPI over loopback."""
 import argparse
+import base64
 import io
 import json
 import os
@@ -22,6 +23,24 @@ def jpeg(color):
     buffer = io.BytesIO()
     Image.new("RGB", (96, 96), color).save(buffer, format="JPEG")
     return buffer.getvalue()
+
+
+def check_near_limit(url):
+    import numpy as np
+
+    pixels = np.random.default_rng(42).integers(0, 256, (1840, 1840, 3), dtype=np.uint8)
+    buffer = io.BytesIO()
+    Image.fromarray(pixels).save(buffer, format="PNG")
+    image = buffer.getvalue()
+    assert 9.5 * 1024**2 <= len(image) <= 10 * 1024**2
+    status, _, report = upload(url, image, "image/png")
+    assert status == 200, (status, report)
+    maps = report["debugImages"]
+    assert maps and len(maps) == 2
+    for data in maps.values():
+        with Image.open(io.BytesIO(base64.b64decode(data.split(",", 1)[1]))) as diagnostic:
+            assert max(diagnostic.size) <= 1024
+    print(f"Passed: {len(image) / 1024**2:.2f} MiB PNG with bounded diagnostic images")
 
 
 def serve_api(port):
@@ -98,7 +117,7 @@ def upload(url, image, mime="image/jpeg"):
             return response.code, response.headers, json.load(response)
 
 
-def smoke():
+def smoke(near_limit=False):
     api_dir = Path(__file__).resolve().parents[1]
     web_dir = api_dir.parent / "truetrace-web"
     env = {**os.environ, "APP_ENV": "development", "VERCEL": "", "MONGODB_URI": "", "UPSTASH_REDIS_URL": ""}
@@ -121,6 +140,12 @@ def smoke():
         wait_for(web_url, frontend)
         with local_http.open(web_url + "/privacy", timeout=10) as response:
             assert b"Rate limits and statistics" in response.read()
+        try:
+            with local_http.open(web_url + "/_next/image?url=%2Ffile.svg&w=640&q=75", timeout=10):
+                raise AssertionError("The unused image optimizer should be disabled")
+        except HTTPError as response:
+            with response:
+                assert response.code == 404, response.code
 
         url = web_url + "/api/analyze"
         sample = jpeg("white")
@@ -134,6 +159,8 @@ def smoke():
         assert upload(url, sample + bytes(10 * 1024 * 1024))[0] == 413
         failed, _, incomplete = upload(url, jpeg("blue"))
         assert failed == 200 and incomplete["verdict"] == "Inconclusive" and incomplete["debugImages"] is None
+        if near_limit:
+            check_near_limit(url)
         stop(backend)
         unavailable, _, error = upload(url, sample)
         assert unavailable == 503 and "unavailable" in error["error"]
@@ -143,8 +170,9 @@ def smoke():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture-port", type=int, help=argparse.SUPPRESS)
+    parser.add_argument("--near-limit", action="store_true", help="Also test a valid PNG near the 10 MiB limit")
     args = parser.parse_args()
     if args.fixture_port:
         serve_api(args.fixture_port)
     else:
-        smoke()
+        smoke(args.near_limit)
