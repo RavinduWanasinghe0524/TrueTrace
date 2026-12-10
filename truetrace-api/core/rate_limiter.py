@@ -25,9 +25,10 @@ def _ip_key(ip: str) -> str:
     return f"truetrace:rate:{ip}"
 
 
-def _cache_key(file_hash: str) -> str:
-    version = "v4-ai-origin" if get_settings().ai_origin_model_path.strip() else "v3"
-    return f"truetrace:cache:{version}:{file_hash}"
+def _cache_key(file_hash: str, check_document: bool = False) -> str:
+    model = "model" if get_settings().ai_origin_model_path.strip() else "basic"
+    mode = "receipt" if check_document else "image"
+    return f"truetrace:cache:v5:{model}:{mode}:{file_hash}"
 
 
 async def check_rate_limit(request: Request) -> dict:
@@ -93,7 +94,7 @@ async def check_rate_limit(request: Request) -> dict:
         return {}
 
 
-async def get_cached_result(image_bytes: bytes) -> tuple[str | None, dict | None]:
+async def get_cached_result(image_bytes: bytes, *, check_document: bool = False) -> tuple[str | None, dict | None]:
     """
     Checks Redis for a cached analysis result for this exact image.
     Returns (file_hash, cached_result_dict) or (file_hash, None) on miss.
@@ -104,7 +105,7 @@ async def get_cached_result(image_bytes: bytes) -> tuple[str | None, dict | None
         return file_hash, None
 
     try:
-        cached = await redis.get(_cache_key(file_hash))
+        cached = await redis.get(_cache_key(file_hash, check_document))
         if cached:
             logger.info(f"Cache HIT for {file_hash[:12]}...")
             return file_hash, json.loads(cached)
@@ -114,14 +115,14 @@ async def get_cached_result(image_bytes: bytes) -> tuple[str | None, dict | None
     return file_hash, None
 
 
-async def cache_result(file_hash: str, result_dict: dict) -> None:
+async def cache_result(file_hash: str, result_dict: dict, *, check_document: bool = False) -> None:
     """Stores an analysis result in Redis for 24 hours."""
     redis = await get_redis()
     if redis is None:
         return
 
     try:
-        await redis.setex(_cache_key(file_hash), CACHE_TTL, json.dumps(result_dict))
+        await redis.setex(_cache_key(file_hash, check_document), CACHE_TTL, json.dumps(result_dict))
         logger.info(f"Cached result for {file_hash[:12]}...")
     except Exception as e:
         logger.warning(f"Cache write failed: {e}")

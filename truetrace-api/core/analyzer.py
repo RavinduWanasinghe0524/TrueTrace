@@ -54,10 +54,7 @@ def determine_diagnosis(
         return 50.0, "Inconclusive", False, "inconclusive", None, "One or more checks could not complete. Try another image."
 
     # 1. Document Tampering Detection
-    is_doc_tampered = (
-        ("Possible document alteration" in ai_details and ai_score >= 45.0)
-        or (ela_score >= 60.0 and "[Document]" in ai_details)
-    )
+    is_doc_tampered = "Possible document alteration" in ai_details and ai_score >= 50.0
 
     # 2. AI-Generated Image Detection
     is_ai_detected = (
@@ -119,7 +116,9 @@ def determine_diagnosis(
     return authenticity_score, verdict, is_ai_generated, category, confidence, summary
 
 
-async def analyze_image(image_bytes: bytes, *, enable_ai_origin: bool = True) -> tuple[AnalysisResult, str]:
+async def analyze_image(
+    image_bytes: bytes, *, enable_ai_origin: bool = True, check_document: bool = False,
+) -> tuple[AnalysisResult, str]:
     """
     Runs all 4 forensic detectors in parallel, performs holistic diagnosis,
     and returns (AnalysisResult, verdict).
@@ -131,7 +130,7 @@ async def analyze_image(image_bytes: bytes, *, enable_ai_origin: bool = True) ->
             asyncio.to_thread(analyze_metadata, image_bytes),
             asyncio.to_thread(analyze_ela, image_bytes),
             asyncio.to_thread(analyze_noise_variance, image_bytes),
-            asyncio.to_thread(analyze_ai_forensics, image_bytes),
+            asyncio.to_thread(analyze_ai_forensics, image_bytes, check_document=check_document),
         )
         if model_path:
             try:

@@ -2,6 +2,8 @@
 
 Goal: a trustworthy image investigation assistant for online-sale photos, damage claims, and receipts. Each report explains the evidence, uncertainty, and next step. Work through the phases in order; release only after the checks in Phase 5 pass.
 
+Future feature plan: [TrueTrace Caller Check](CALLER_SAFETY_TASKS.md).
+
 ## Phase 1 — Make current behavior honest and safe
 
 - [x] Launch with JPEG/PNG only; remove PDF/Word from the uploader, FAQ, and guides.

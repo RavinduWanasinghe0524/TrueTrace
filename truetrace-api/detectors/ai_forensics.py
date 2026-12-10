@@ -17,10 +17,7 @@ from models.analysis import DetectorResult
 # ── Technique 1: Document Tampering & Text Forgery ────────────────────────────
 def _detect_document_tampering(image_bytes: bytes) -> tuple[float, str, bool]:
     """
-    Forensic analysis for documents (invoices, ID cards, certificates, receipts):
-      - Scanned documents have natural ink bleed and scanner optical blur (Laplacian < 280).
-      - Pasted digital text has razor-sharp digital aliasing (Laplacian > 320).
-      - Flat whiteout boxes covering up original information.
+    Look for unusually flat bright patches on a receipt image.
     """
     try:
         pil = Image.open(io.BytesIO(image_bytes)).convert("L")
@@ -36,17 +33,7 @@ def _detect_document_tampering(image_bytes: bytes) -> tuple[float, str, bool]:
         msgs = []
         score = 0.0
 
-        # 1. Text stroke edge sharpness disparity
-        text_mask = arr < 115
-        if text_mask.sum() > 40:
-            lap = np.abs(cv2.Laplacian(arr, cv2.CV_32F))
-            max_edge = float(np.max(lap[text_mask]))
-
-            if max_edge > 320.0:
-                score = max(score, min(95.0, 55.0 + (max_edge - 320.0) * 0.12))
-                msgs.append(f"Sharp text edge worth reviewing (edge value={max_edge:.0f})")
-
-        # 2. Whiteout / erased rectangular patch detection
+        # Sharp printed text is normal. Look for a separate local patch signal.
         edges = cv2.Canny(arr, 50, 150)
         contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         suspicious_patches = 0
@@ -64,7 +51,7 @@ def _detect_document_tampering(image_bytes: bytes) -> tuple[float, str, bool]:
         if msgs:
             return min(100.0, score), f"Possible document alteration: {'; '.join(msgs)}", True
 
-        return 5.0, "Document structure, paper grain, and text ink bleed appear unaltered", True
+        return 5.0, "No strong document alteration signal found", True
 
     except Exception as e:
         return 0.0, f"Document check skipped: {str(e)[:40]}", False
@@ -200,13 +187,13 @@ def _detect_double_jpeg(image_bytes: bytes) -> tuple[float, str]:
 
 
 # ── Main AI Forensics Detector ────────────────────────────────────────────────
-def analyze_ai_forensics(image_bytes: bytes) -> DetectorResult:
+def analyze_ai_forensics(image_bytes: bytes, *, check_document: bool = False) -> DetectorResult:
     """
     Executes comprehensive AI generation and document tampering analysis.
     """
     flags: list[str] = []
 
-    doc_score, doc_msg, is_doc = _detect_document_tampering(image_bytes)
+    doc_score, doc_msg, is_doc = _detect_document_tampering(image_bytes) if check_document else (0.0, "", False)
 
     if is_doc:
         # Document mode

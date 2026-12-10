@@ -70,6 +70,8 @@ export async function POST(request: NextRequest) {
         // Forward the file to the Python backend
         const backendForm = new FormData();
         backendForm.append('image', file);
+        const purpose = formData.get('purpose');
+        if (purpose === 'receipt') backendForm.append('purpose', purpose);
         const proxySecret = process.env.PROXY_SECRET;
         if (process.env.VERCEL && !proxySecret) {
             return NextResponse.json({ error: 'Analysis service is not configured.' }, { status: 503 });

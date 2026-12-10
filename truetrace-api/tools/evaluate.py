@@ -23,6 +23,8 @@ def load_manifest(path: Path) -> list[dict]:
     for row in rows:
         if row["label"] not in LABELS or row["split"] not in {"tune", "eval"} or not row["source"].strip():
             raise ValueError(f"Invalid label, split, or source: {row}")
+        if (row.get("purpose") or "general") not in {"general", "product", "damage", "receipt"}:
+            raise ValueError(f"Invalid investigation purpose: {row}")
         image = (path.parent / row["path"]).resolve()
         data = image.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
@@ -75,7 +77,9 @@ async def evaluate(
     with_model = []
     for row in selected:
         image_bytes = Path(row["path"]).read_bytes()
-        result, _ = await analyze_image(image_bytes, enable_ai_origin=False)
+        result, _ = await analyze_image(
+            image_bytes, enable_ai_origin=False, check_document=row.get("purpose") == "receipt",
+        )
         row["predicted"] = result.category
         row["verdict"] = result.verdict
         if model:

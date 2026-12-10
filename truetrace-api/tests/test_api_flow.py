@@ -16,12 +16,17 @@ def jpeg():
     return output.getvalue()
 
 
-async def post(data, content_type="image/jpeg"):
+async def post(data, content_type="image/jpeg", purpose=None):
     boundary = "truetrace-test"
     body = (
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"sample.jpg\"\r\nContent-Type: {content_type}\r\n\r\n".encode()
         + data + f"\r\n--{boundary}--\r\n".encode()
     )
+    if purpose is not None:
+        body = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\n{purpose}\r\n'.encode()
+            + body
+        )
     messages = []
     received = False
 
@@ -47,6 +52,22 @@ async def post(data, content_type="image/jpeg"):
 
 
 class ApiFlowTests(unittest.IsolatedAsyncioTestCase):
+    async def test_receipt_mode_reaches_analysis_and_has_a_separate_cache(self):
+        result = AnalysisResult(results=[], finalScore=50, verdict="Inconclusive")
+        with patch("routers.analyze.check_rate_limit", return_value={}), \
+             patch("routers.analyze.get_cached_result", return_value=("hash", None)) as lookup, \
+             patch("routers.analyze.cache_result") as cache, \
+             patch("routers.analyze.get_analyses_collection", return_value=AsyncMock()), \
+             patch("routers.analyze.check_provenance", return_value=ProvenanceResult(status="missing", message="No credentials")), \
+             patch("routers.analyze.analyze_image", return_value=(result, result.verdict)) as analyze_image:
+            image = jpeg()
+            for purpose, expected in [(None, False), ("product", False), ("receipt", True)]:
+                status, _ = await post(image, purpose=purpose)
+                self.assertEqual(status, 200)
+                analyze_image.assert_awaited_with(image, check_document=expected)
+                lookup.assert_awaited_with(image, check_document=expected)
+                self.assertEqual(cache.await_args.kwargs["check_document"], expected)
+
     async def test_first_upload_returns_result_shape(self):
         result = AnalysisResult(
             results=[DetectorResult(detector="Metadata", result="Warning", score=0, details="No EXIF")],

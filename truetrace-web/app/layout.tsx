@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-export const viewport: Viewport = { themeColor: "#f5f2e9" };
+export const viewport: Viewport = { themeColor: "#f3f6f9" };
 
 export const metadata: Metadata = {
   title: "TrueTrace — Image Investigation | IronLogix",

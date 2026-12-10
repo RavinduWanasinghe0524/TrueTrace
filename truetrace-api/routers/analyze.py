@@ -4,7 +4,8 @@ Router - POST /api/analyze  |  GET /api/stats
 import logging
 import io
 import asyncio
-from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Response
+from typing import Annotated, Literal
+from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Request, Response
 from PIL import Image, UnidentifiedImageError
 from models.analysis import AnalysisResult, AnalysisDocument
 from core.analyzer import analyze_image
@@ -21,7 +22,12 @@ MAX_PIXELS = 25_000_000
 
 
 @router.post("/analyze", response_model=AnalysisResult)
-async def analyze(request: Request, response: Response, image: UploadFile = File(...)):
+async def analyze(
+    request: Request,
+    response: Response,
+    image: UploadFile = File(...),
+    purpose: Annotated[Literal["general", "product", "damage", "receipt"], Form()] = "general",
+):
     """
     Accepts a JPEG or PNG image, runs 4 forensic detectors in parallel,
     saves the result to MongoDB, and returns the analysis JSON.
@@ -61,7 +67,8 @@ async def analyze(request: Request, response: Response, image: UploadFile = File
         raise HTTPException(status_code=400, detail="The image is invalid or damaged.")
 
     # 4. Check result cache (skip re-processing same image)
-    file_hash, cached = await get_cached_result(image_bytes)
+    check_document = purpose == "receipt"
+    file_hash, cached = await get_cached_result(image_bytes, check_document=check_document)
     if cached:
         if "declaresAiGeneration" not in (cached.get("provenance") or {}):
             cached["provenance"] = (await asyncio.to_thread(check_provenance, image_bytes, "image/jpeg" if content_type == "image/jpg" else content_type)).model_dump()
@@ -74,7 +81,7 @@ async def analyze(request: Request, response: Response, image: UploadFile = File
 
     # 5. Run the forensic pipeline
     try:
-        result, verdict = await analyze_image(image_bytes)
+        result, verdict = await analyze_image(image_bytes, check_document=check_document)
         result.provenance = await asyncio.to_thread(check_provenance, image_bytes, "image/jpeg" if content_type == "image/jpg" else content_type)
     except Exception as e:
         logger.error(f"Analysis pipeline error: {e}", exc_info=True)
@@ -83,7 +90,7 @@ async def analyze(request: Request, response: Response, image: UploadFile = File
     # 6. Cache the result
     result_dict = result.model_dump()
     if not result.aiOriginModelUnavailable:
-        await cache_result(file_hash, result_dict)
+        await cache_result(file_hash, result_dict, check_document=check_document)
 
     # 7. Persist to MongoDB
     try:

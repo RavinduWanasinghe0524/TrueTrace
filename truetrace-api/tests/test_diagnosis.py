@@ -1,7 +1,7 @@
 import io
 import unittest
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from core.analyzer import determine_diagnosis
 from detectors.ai_forensics import analyze_ai_forensics
@@ -17,6 +17,19 @@ def result(name, score=5, status="Pass", details="check complete"):
 
 
 class DiagnosisTests(unittest.TestCase):
+    def test_sharp_text_and_compression_alone_do_not_trigger_document_alteration(self):
+        image = Image.new("RGB", (240, 320), "white")
+        ImageDraw.Draw(image).text((30, 70), "Sample total", fill="black", stroke_width=1)
+        data = io.BytesIO()
+        image.save(data, format="PNG")
+        general = analyze_ai_forensics(data.getvalue())
+        self.assertNotIn("[Document]", general.details)
+        receipt = analyze_ai_forensics(data.getvalue(), check_document=True)
+        self.assertNotIn("Possible document alteration", receipt.details)
+        document_context = receipt.model_copy(update={"details": "[Document] Receipt check completed"})
+        checks = [result("Metadata"), result("ELA", 65), result("Noise Variance"), document_context]
+        self.assertNotEqual(determine_diagnosis(checks)[3], "document_tampered")
+
     def test_missing_exif_is_not_evidence_of_editing(self):
         image = Image.new("RGB", (32, 32), "white")
         buffer = io.BytesIO()

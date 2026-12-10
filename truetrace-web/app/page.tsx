@@ -30,6 +30,7 @@ export default function Home() {
     try {
       const data = new FormData();
       data.append('image', file);
+      data.append('purpose', purpose);
       const response = await fetch('/api/analyze', { method: 'POST', body: data });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
@@ -79,13 +80,8 @@ export default function Home() {
         ) : (
           <div className="workbench">
             <div className="intro">
-              <p className="eyebrow">Image investigation</p>
-              <h1>Check an image.<br />{' '}Review the evidence.</h1>
-              <p className="intro-copy">Look for signs of editing or AI generation in a product photo, a damage claim, or a receipt.</p>
-              <div className="intro-note">
-                <span className="note-rule" aria-hidden="true" />
-                <p>Use the findings to decide what to verify next. The image checks can miss edits or flag ordinary processing.</p>
-              </div>
+              <h1>Check an image</h1>
+              <p className="intro-copy">Look for signs of editing or AI generation, then review the evidence and decide what to verify next.</p>
             </div>
             <FileUpload onAnalyze={analyze} pending={pending} error={error} />
           </div>
